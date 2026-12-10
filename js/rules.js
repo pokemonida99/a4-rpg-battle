@@ -209,7 +209,7 @@ Object.assign(KINDS.tw_auntie, { grudge: .25, note: '招式打她只有一半傷
 Object.assign(KINDS.tw_smoker, { smoke2: true, note: '二手煙會多嗆到旁邊一個人：被嗆到的人下一次普通攻擊傷害減半。改用招式，或先打倒他' });
 // 尾牙篇（12/10，設計 design/party/）的一般敵人：行為沿用現有的幾種，名字和圖是新的。like＝沒有專屬圖時畫面拿誰頂著
 Object.assign(KINDS, {
-  party_crowd: { like: 'drone', name: '拱人上台組', hp: 1, atk: .9, spd: 200, weak: ['slash', 'dark'], late: true, move: '上去啦上去啦', note: '被他們點到的人，下一回合排到最後才動' },
+  party_crowd: { like: 'drone', name: '起鬨同事', hp: 1, atk: .9, spd: 200, weak: ['slash', 'dark'], late: true, move: '上去啦上去啦', note: '被他點到的人，下一回合排到最後才動' },
   party_ticket: { like: 'courier', name: '摸彩券糾察', hp: .75, atk: .75, spd: 330, weak: ['slash', 'fire'], drain: 25, move: '查票', note: '動作快，被他打中會扣 25 SP' },
   party_guard: { like: 'knight', name: '全勤獎守門員', hp: 1.2, atk: 1.0, spd: 90, armor: .5, weak: ['blunt', 'dark'], move: '全勤重擊', note: '出勤很硬：普通攻擊打他只有一半傷害，用招式或奧義' },
   party_senior: { like: 'smoker', name: '敬酒前輩', hp: 1.1, atk: .75, spd: 240, weak: ['ice', 'holy'], hexPoison: .04, move: '來，乾一杯', note: '被他敬到會宿醉（中毒）兩回合，每回合扣 4% HP；可以用「解除異常」清掉' },
