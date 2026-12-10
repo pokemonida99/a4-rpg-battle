@@ -62,7 +62,7 @@ export const ITEMS = {
   ticket: { name: '號碼牌', note: '一個敵人這回合最後才動，下一次行動傷害減三成', delay: true, down: [.3, 1], cat: '干擾', rare: 2, price: null, aim: 'foe' },
   snackbox: { name: '下午茶點心盒', note: '前排全員各回復 1000 HP', hp: 1000, cat: '恢復', rare: 2, price: null, aim: 'party' },
   aircon: { name: '冷氣遙控器', note: '全體 900 冰屬性傷害，下一次行動傷害減兩成', dmg: 900, type: 'ice', down: [.2, 1], cat: '攻擊', rare: 2, price: null, aim: 'foes' },
-  shredder: { name: '碎紙機', note: '單體 4200 斬屬性傷害，底氣 -2', dmg: 4200, type: 'slash', sh: 2, cat: '攻擊', rare: 3, price: null, aim: 'foe' } };
+  shredder: { name: '碎紙機', note: '單體 4200 斬屬性傷害，另外削 2 點底氣', dmg: 4200, type: 'slash', sh: 2, cat: '攻擊', rare: 3, price: null, aim: 'foe' } };
 export const ITEM_COMMON = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 1 && !['tea', 'coffee'].includes(k)), ITEM_RARE = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 2 && k !== 'bento'), ITEM_SPECIAL = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 3);
 export const itemIcon = k => ['tea', 'coffee'].includes(k) ? null : k === 'bento' ? 'up_bento' : 'it_' + ((ITEMS[k] && ITEMS[k].ic) || k);      // 奶茶、咖啡用 art/items/ 的圖；其他用 art/map/icons/it_<代號>.png
 // 招式：只花 SP。target：foe 選一個敵人、all 敵方全體、ally 選一個同伴、party 我方全體、self 自己
@@ -194,7 +194,7 @@ export const UNITES = [
   // 內容更新 2：八組新的，給原本只有一組的人（小燕、黑輪、老油條、阿哲、小安、許許、阿強、小蝶、鼠仙女）。每個人「招式＋合體技」最多八個：人物頁的招式欄只排得下四列
   { key: 'u_rush', who: ['yan', 'heilun'], name: '客戶說明天要', sp: [44, 34], type: 'dark', target: 'foe', note: '兩人各打一下　氣勢 +20', desc: '黑輪先答應客戶、小燕回頭壓時程：兩人各打一下（暗屬性 2.1 倍），多削兩點底氣，氣勢多 20。', fx: [['dmgBy', 0, 2.1], ['dmgBy', 1, 2.1, { sh: 3 }], ['mo', 20]] },
   { key: 'u_intern', who: ['you', 'zhe'], name: '這個給實習生做', sp: [26, 36], type: 'fire', target: 'foe', note: '阿哲重擊　灼燒兩回合', desc: '老油條出一張嘴、阿哲埋頭做完：阿哲重擊一個敵人（火屬性 3.3 倍，多削一點底氣），老油條補一下（0.9 倍），目標灼燒兩回合。', fx: [['dmgBy', 1, 3.3, { sh: 2 }], ['dmgBy', 0, .9], ['burn', 2]] },
-  { key: 'u_medkit', who: ['an', 'xu'], name: '急救箱在櫃檯', sp: [30, 54], target: 'party', note: '復活或回復　全員回 800', desc: '小安喊人、許許開急救箱：有同伴倒下就以三成五 HP 復活，沒有就替傷最重的回三成五；前排全員再回 800 HP 並解除異常。', fx: [['reviveOrHeal', .35], ['heal', 'party', 800], ['cleanse', 'party']] },
+  { key: 'u_medkit', who: ['an', 'xu'], name: '急救箱在櫃檯', sp: [30, 54], target: 'party', note: '復活或回復　全員回 800', desc: '小安喊人、許許開急救箱：有同伴倒下就救起一位（三成五 HP），沒有就替傷最重的回三成五；前排全員再回 800 HP 並解除異常。', fx: [['reviveOrHeal', .35], ['heal', 'party', 800], ['cleanse', 'party']] },
   { key: 'u_ship', who: ['qiang', 'heilun'], name: '這批今天要出貨', sp: [30, 40], type: 'blunt', target: 'all', note: '全體兩下　攻擊力下降', desc: '黑輪接的急單、阿強整車推過去：兩人各打全體一下（打屬性 1.6 倍），每個敵人下一次行動的傷害減一成五。', fx: [['dmgBy', 0, 1.6], ['dmgBy', 1, 1.6], ['down', .15]] },
   { key: 'u_lottery', who: ['wu', 'you'], name: '尾牙抽獎有內定', sp: [40, 30], target: 'party', note: '兩人回三成　氣勢 +30', desc: '大獎剛好都被主持人和老油條抽走：兩人各回三成 HP，其他同伴拿參加獎各回 30 SP，氣勢多 30。', fx: [['healPct', 0, .3], ['healPct', 1, .3], ['sp', 'others', 30], ['mo', 30]] },
   { key: 'u_room', who: ['yan', 'zhe'], name: '會議室幫你訂了', sp: [46, 32], type: 'ice', target: 'foe', note: '兩人各打一下　暈眩', desc: '阿哲訂好會議室、小燕把人請進去：兩人各打一下（冰屬性 2 倍），小兵暈眩、跳過下一次行動；打頭目改成多削兩點底氣。', fx: [['dmgBy', 0, 2.0], ['dmgBy', 1, 2.0, { sh: 3 }], ['stun']] },
@@ -221,7 +221,7 @@ export const KINDS = {
   smoker: { name: '臭臭阿北', weak: ['ice', 'holy'], hp: 1.1, atk: .75, spd: 240, smoke: true, move: '借過，我抽一下', note: '二手煙：被他打中的人，下一次普通攻擊傷害減半。改用招式，或先打倒他' },
 };
 // 輔助小兵（v0.48，使用者 11/22：頭目與菁英戰的第三隻小兵是輔助，會補血跟 buff）。sup＝不攻擊，輪流「補血」（最傷的同伴，不補自己）和「打氣」（頭目下一次攻擊 ×up）；該補血時沒人受傷就改打氣，頭目已經被打氣過就改補血
-KINDS.sup_office = { name: '茶水間補給員', weak: ['slash', 'dark'], hp: .7, atk: .4, spd: 215, sup: { heal: 1100, up: 1.3 }, move: '續杯', note: '不會攻擊：輪流幫最傷的同伴補血、幫頭目打氣（下一次攻擊 ＋30%）。先打倒牠，頭目就少了補給' };
+KINDS.sup_office = { name: '茶水間補給員', weak: ['slash', 'dark'], hp: .7, atk: .4, spd: 215, sup: { heal: 1100, up: 1.3 }, move: '續杯', note: '平常不攻擊：輪流幫最傷的同伴補血、幫頭目打氣（下一次攻擊 ＋30%），沒事做才出手。先打倒牠，頭目就少了補給' };
 KINDS.sup_tw = { ...KINDS.sup_office, name: '巡攤後勤仔', weak: ['fire', 'blunt'], move: '補貨' };
 KINDS.sup_hell = { ...KINDS.sup_office, name: '續命行政員', weak: ['holy', 'fire'], move: '續命' };
 // 台灣篇的一般敵人：現有敵人的台灣版，機制一樣、名字和圖不同。like＝本來是誰（沒有專屬圖時畫面拿那個頂著）
@@ -238,14 +238,14 @@ Object.assign(KINDS.tw_auntie, { grudge: .25, note: '招式打她只有一半傷
 Object.assign(KINDS.tw_smoker, { smoke2: true, note: '二手煙會多嗆到旁邊一個人：被嗆到的人下一次普通攻擊傷害減半。改用招式，或先打倒他' });
 // 尾牙篇（12/10，設計 design/party/）的一般敵人：行為沿用現有的幾種，名字和圖是新的。like＝沒有專屬圖時畫面拿誰頂著
 Object.assign(KINDS, {
-  party_crowd: { like: 'drone', name: '起鬨同事', hp: 1, atk: .9, spd: 200, weak: ['slash', 'dark'], late: true, move: '上去啦上去啦', note: '被他點到的人，下一回合排到最後才動' },
+  party_crowd: { like: 'drone', name: '起鬨同事', hp: 1, atk: .9, spd: 200, weak: ['slash', 'dark'], late: true, move: '上去啦上去啦', note: '被他點到會「過號」：下一回合排到最後才動' },
   party_ticket: { like: 'courier', name: '摸彩券糾察', hp: .75, atk: .75, spd: 330, weak: ['slash', 'fire'], drain: 25, move: '查票', note: '動作快，被他打中會扣 25 SP' },
   party_guard: { like: 'knight', name: '全勤獎守門員', hp: 1.2, atk: 1.0, spd: 90, armor: .5, weak: ['blunt', 'dark'], move: '全勤重擊', note: '全勤硬撐：普通攻擊打他只有一半傷害，用招式或奧義' },
   party_senior: { like: 'smoker', name: '敬酒前輩', hp: 1.1, atk: .75, spd: 240, weak: ['ice', 'holy'], hexPoison: .04, move: '來，乾一杯', note: '被他敬到會宿醉（中毒）兩回合，每回合扣 4% HP；可以用「解除異常」清掉' },
-  party_cart: { like: 'knight', name: '冷盤推車手', hp: 1.1, atk: .9, spd: 160, weak: ['blunt', 'fire'], selfWard: 450, move: '借過，上菜', note: '每次送完菜就把鍋蓋蓋上：攻擊完替自己上 450 護盾。斬屬性的攻擊無視護盾' },
-  party_photo: { like: 'courier', name: '合照攝影師', hp: .8, atk: .75, spd: 300, weak: ['ice', 'holy'], hexMark: true, move: '看這邊，三二一', note: '被他框住的人特別上相也特別痛：受到的傷害多三成，行動兩次才解除' },
+  party_cart: { like: 'knight', name: '冷盤推車手', hp: 1.1, atk: .9, spd: 160, weak: ['blunt', 'fire'], selfWard: 450, move: '借過，上菜', note: '每次送完菜就把鍋蓋蓋上：攻擊完替自己上護盾（四人上場時 450）。斬屬性的攻擊無視護盾' },
+  party_photo: { like: 'courier', name: '合照攝影師', hp: .8, atk: .75, spd: 300, weak: ['ice', 'holy'], hexMark: true, move: '看這邊，三二一', note: '被他框住會被「列管」，特別上相也特別痛：受到的傷害多三成，行動兩次才解除' },
 });
-KINDS.sup_party = { ...KINDS.sup_office, like: 'sup_office', name: '紅包康樂股長', weak: ['fire', 'dark'], move: '發紅包' };
+KINDS.sup_party = { ...KINDS.sup_office, like: 'sup_office', name: '紅包康樂股長', weak: ['fire', 'dark'], move: '發紅包', note: '平常不攻擊：輪流幫最傷的同伴補血、幫頭目打氣（下一次攻擊 ＋30%），沒事做才出手。先打倒他，頭目就少了補給' };
 export const packN = (s, id) => { const K = KINDS[s.kind[id]]; return K && K.pack ? MINIONS.filter(m => m !== id && alive(s, m) && s.kind[m] === s.kind[id]).length : 0; };
 // 地獄分公司的一般敵人：長得像原本那幾種，行為不一樣。
 // firstWard＝第一次行動先替自己上護盾；hexMark＝打中的人被「列管」（受到的傷害 +30%，到他行動兩次為止）；heavy＝每第幾次行動是 1.6 倍重擊；wardAlly＝每兩次行動有一次改成替同伴上護盾；hexPoison＝打中的人中毒兩回合（每回合扣這個比例的最大 HP）
@@ -364,7 +364,7 @@ export const STAGES = {
 const PHASE2 = { boss: ['叫你們主管出來！', 4, 1.15], hell_director: ['全員留下，沒有人可以走。', 3, 1.12], m_vivi: ['全員，不准下班。', 4, 1] };
 // ---- 尾牙篇（第五張地圖，12/10）。三位頭目各一條規則（跟 GPT 討論，design/party/gpt_a.md）：
 // toast＝續杯協理：每被普通攻擊打中一次（一個指令算一次）多一杯，每杯讓他下一次出手 ＋toast，最多三杯，出手後清空。所以普攻留給小兵，用招式打他。
-// spot＝安可才藝副總：蓄力時站在追光燈下，普攻、招式、奧義全部閃過（鎖也拆不了）；我方有人換人（接棒），或用攻擊道具打中他，追光燈就被搶走。
+// spot＝安可才藝副總：蓄力時站在追光燈下，普攻、招式、奧義全部閃過（鎖也拆不了）；我方有人換人（接棒），或用任何一個道具，追光燈就被搶走。
 // bonus＝加碼董事長：蓄力時送我方這麼多氣勢；大招出手那一刻我方氣勢還有 BONUS_MO 以上，大招加倍。所以要在大招前把氣勢花掉（放奧義）。
 export const BONUS_MO = 40, BONUS_K = 1.6, TOAST_MAX = 3, toastK = s => s.L && s.L.toast ? 1 + s.L.toast * (s.toast || 0) : 1;
 Object.assign(STAGES, {
@@ -529,7 +529,7 @@ Object.assign(UPGRADES, {
   allnighter: { name: '截止前一晚', desc: 'HP 不到一半的人，傷害 ＋30%（道具不算）' },
   megaphone: { name: '加油棒', desc: '後排每次應援：HP 比例最低的前排回復 15% HP，氣勢 ＋5', need: ['vivi', 'fairy', 'wu', 'cha'] },
   sofa: { name: '會客室沙發', desc: '候補區的同事每回合回復一半的 HP 與 SP（原本三分之一）', roster: 5 },
-  bumper: { name: '防撞條', desc: '每回合第一次有人用護盾擋下攻擊：擋掉多少，就回敬對方 1.5 倍（最多 1800）；附泡棉膠帶 ×1', core: true },
+  bumper: { name: '防撞條', desc: '每回合第一次有人用護盾擋下攻擊：擋掉多少，就回敬 1.5 倍（加成前最多 1800）；附泡棉膠帶 ×1', core: true },
   table: { name: '擱置再議', desc: '每回合第一次延後或打暈敵人：到回合結束前，打他都算打中弱點；附號碼牌 ×1', core: true, need: ['yan', 'an', 'fairy', 'kevin'] },
   merge: { name: '併案處理', desc: '放完奧義，下一位行動的同伴接著放奧義只要一半氣勢（每回合一次）', core: true },
   cc: { name: '副本抄送', desc: '每回合第一次合體技：搭檔不會用掉這回合的行動，照樣可以再出手', core: true, pair: true } });
@@ -551,7 +551,7 @@ const hpAll = (run, k) => { for (const id of crew(run)) run.hp[id] = Math.max(1,
 const spAll = (run, k) => { for (const id of run.roster) run.sp[id] = Math.max(0, Math.min(STAT[id].sp, run.sp[id] + Math.round(STAT[id].sp * k))); };
 // 事件用的積木：隨機拿一個小物、隨機丟一個小物（只丟「旗標型」的，丟了不用回算數值）、隨機升級一個招式、下一場戰鬥的加成（run.next）
 const LOSABLE = ['redpen', 'cutter', 'thermos', 'partition', 'cheatsheet', 'applause', 'countdown', 'bell', 'tabs', 'carbon', 'notebook', 'snackdrawer', 'tempo', 'weakpoint', 'firstaid', 'ember', 'bounty', 'riposte', 'dossier', 'crunch', 'lunchbox', 'allnighter', 'megaphone', 'sofa'];
-export const upOk = (run, k) => { const U = UPGRADES[k]; return !!U && !U.old && !run.picks.includes(k) && !(U.need && !U.need.some(id => run.roster.includes(id))) && !(U.roster && run.roster.filter(h => h !== 'vivi').length < U.roster) && !(U.burn && !run.roster.some(h => h === 'jie' || h === 'zhe') && !(run.items.warmer > 0)) && !(U.poison && !run.roster.some(h => h === 'heilun' || h === 'you') && !(run.items.toner > 0)) && !(U.pair && !UNITES.some(u => u.who.every(h => run.roster.includes(h)))); };      // 火災演習：要有灼燒來源（阿傑、阿哲或暖暖包）；隔夜便當：要有中毒來源（黑輪、老油條或碳粉匣）；副本抄送：名冊裡要湊得出一組合體技
+export const upOk = (run, k) => { const U = UPGRADES[k]; return !!U && !U.old && !run.picks.includes(k) && !(U.need && !U.need.some(id => run.roster.includes(id))) && !(U.roster && run.roster.filter(h => h !== 'vivi').length < U.roster) && !(U.burn && !run.roster.some(h => h === 'jie' || h === 'zhe') && !(run.items.warmer > 0)) && !(U.poison && !run.roster.some(h => h === 'heilun' || h === 'you' || h === 'xu') && !(run.items.toner > 0)) && !(U.pair && !UNITES.some(u => u.who.every(h => run.roster.includes(h)))); };      // 火災演習：要有灼燒來源（阿傑、阿哲或暖暖包）；隔夜便當：要有中毒來源（黑輪、老油條或碳粉匣）；副本抄送：名冊裡要湊得出一組合體技
 export function randomRelic(run) { const pool = Object.keys(UPGRADES).filter(k => upOk(run, k)); if (!pool.length) return null; const k = pool[Math.floor(run.rand() * pool.length)]; applyUpgrade(run, k); return k; }
 export function loseRelic(run) { const mine = run.picks.filter(k => LOSABLE.includes(k)); if (!mine.length) return null; const k = mine[Math.floor(run.rand() * mine.length)]; run.picks.splice(run.picks.indexOf(k), 1); return k; }
 export function randomTrain(run) { const tr = offerTrain(run); if (!tr.length) return null; applyTrain(run, tr[0][0], tr[0][1]); return tr[0]; }
@@ -680,7 +680,7 @@ Object.assign(EVENTS, {
     { label: '請飯店代勞', icon: 'it_bandage', kind: 'item', lines: ['報帳額度 －40', '全員 SP ＋40%', 'OK 繃 ＋1'], ok: run => run.coin >= 40, go: run => { run.coin -= 40; spAll(run, 0.4); giveItem(run, 'bandage'); return '飯店的人三分鐘就移好了，還附一片 OK 繃'; } }] },
   party_teardown: { name: '自願留下來撤場', map: 'party', text: '康樂股長遞來一張撤場名單，最上面已經印好「自願」兩個字。旁邊的人小聲說，簽了真的有慰勞品。', opts: [
     { label: '簽下去', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －12%', '永久攻擊 ＋4%'], go: run => { hpAll(run, -0.12); run.atk *= 1.04; return '搬了四十張圓桌，手臂粗了一圈'; } },
-    { label: '提供物資代替人力', icon: 'it_poncho', kind: 'buff', lines: ['珍珠奶茶 －1', '報帳額度 ＋50', '下一場全員護盾 500'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; run.coin += 50; nextUp(run, { ward: Math.max(500, run.next && run.next.ward || 0) }); return '一杯奶茶換到一筆補助，還有人幫你們擋在前面'; } }] },
+    { label: '提供物資代替人力', icon: 'it_poncho', kind: 'buff', lines: ['珍珠奶茶 －1', '報帳額度 ＋50', '下一場：前排護盾 ＋500'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; run.coin += 50; nextAdd(run, { ward: 500 });      /* 12/11：跟其他事件一樣用加的，已經有加簽護盾也拿得到 */ return '一杯奶茶換到一筆補助，還有人幫你們擋在前面'; } }] },
   party_afterparty: { name: '續攤群組已成立', map: 'party', text: '手機震動，新群組的名字叫「不勉強，想走可以走」。定位已經傳來，後面補了一句：「順便聊明年的事。」', opts: [
     { label: '露臉十分鐘', icon: 'rest', kind: 'heal', lines: ['報帳額度 －35', '全員 HP ＋25%', '全員 SP ＋25%'], ok: run => run.coin >= 35, go: run => { run.coin -= 35; hpAll(run, 0.25); spAll(run, 0.25); return '喝了一杯就走，沒有人發現'; } },
     { label: '派貼圖代表出席', icon: 'it_notice', kind: 'item', lines: ['全員 SP －20%', '散會通知 ＋1', '下一場開場氣勢 ＋10'], go: run => { spAll(run, -0.2); giveItem(run, 'notice'); nextUp(run, { mo: (run.next && run.next.mo || 0) + 10 }); return '貼圖傳了十二張，群組安靜了'; } }] },
@@ -750,7 +750,7 @@ Object.assign(EVENTS, {
     { label: '去上教育訓練', icon: 'up_cosign', kind: 'buff', lines: ['全員 SP －35%', '隨機一個核心強化'], ok: run => canUp(run, 3), go: run => { spAll(run, -.35); const u = upMsg(run, 3); return u ? `系統示範到一半當機。隔壁傳來紙條：「${u}」` : '系統示範到一半當機，提早下課'; } },
     { label: '先跑紙本', icon: 'up_coin', kind: 'buff', lines: ['全員 HP －8%', '報帳額度 ＋40'], go: run => { hpAll(run, -.08); run.coin += 40; return '抱著卷宗跑了四個樓層，章蓋齊了，款項也跟著下來'; } }] },
   c2_of_guard: { name: '警衛大哥', map: 'office', text: '一樓的警衛大哥什麼都知道：誰幾點走、誰的包裹最多、哪位主管今天臉色不好。', opts: [
-    { label: '請他喝奶茶', icon: 'up_dossier', kind: 'buff', lines: ['珍珠奶茶 －1', '下一場：敵方攻擊 －20%'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; nextAdd(run, { down: .2 }); return '他邊喝邊講，連對方今天幾點會開始不耐煩都說了'; } },
+    { label: '請他喝奶茶', icon: 'up_dossier', kind: 'buff', lines: ['珍珠奶茶 －1', '下一場：敵方前兩次攻擊 －20%'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; nextAdd(run, { down: .2 }); return '他邊喝邊講，連對方今天幾點會開始不耐煩都說了'; } },
     { label: '幫他顧櫃台', icon: 'it_poncho', kind: 'item', lines: ['全員 SP －10%', '輕便雨衣 ＋1'], go: run => { spAll(run, -.1); giveItem(run, 'poncho'); return '代收了十一件包裹。他從失物招領箱挑了一件雨衣送你'; } }] },
   // ── 台灣篇 ──
   c2_tw_arcade: { name: '騎樓躲雨', map: 'taiwan', text: '風雨越來越大，整排機車都擠在騎樓下。賣雨衣的阿伯推著車經過，今天每件貴二十。', opts: [
@@ -776,7 +776,7 @@ Object.assign(EVENTS, {
   // ── 地獄分公司 ──
   c2_hl_rec_temp: { name: '暫時支援第三年', map: 'hell', recruit: true, text: '地下四樓有位同事，識別證上的「暫時支援」已經褪色。他問你們那邊還有沒有位子。', opts: [
     { label: '幫他辦調動', icon: 'recruit', kind: 'buff', lines: ['一位同事加入（隨機）', '全員 SP －15%'], ok: canJoin, go: run => { const id = joinRandom(run); if (!id) return '名冊已經滿了'; spAll(run, -.15); return `調動單九張，每張都要蓋章。${NAME[id]}總算不用再暫時支援`; } },
-    { label: '聽他講這層的事', icon: 'up_dossier', kind: 'buff', lines: ['下一場：敵方攻擊 －15%'], go: run => { nextAdd(run, { down: .15 }); return '待了三年，這層樓誰會在幾點發火，他比誰都清楚'; } }] },
+    { label: '聽他講這層的事', icon: 'up_dossier', kind: 'buff', lines: ['下一場：敵方前兩次攻擊 －15%'], go: run => { nextAdd(run, { down: .15 }); return '待了三年，這層樓誰會在幾點發火，他比誰都清楚'; } }] },
   c2_hl_reject: { name: '第七次退件', map: 'hell', text: '離職申請第七次被退件，這次的理由是「字跡過於堅定」。', opts: [
     { label: '重寫一份', icon: 'up_learn', kind: 'buff', lines: ['全員 SP －20%', '隨機一招升級成＋'], ok: canTrain, go: run => { spAll(run, -.2); return `寫到第八遍都會背了。${trainMsg(run)}`; } },
     { label: '拿退件單去集點', icon: 'gift', kind: 'item', lines: ['隨機一件稀有道具'], go: run => `集滿七張退件單可以換贈品。換到${giveItem(run, pickN(run, ITEM_RARE, 1)[0])}` },
@@ -797,7 +797,7 @@ Object.assign(EVENTS, {
     { label: '比它更早到', icon: 'bo_atk', kind: 'buff', lines: ['全員 SP －25%', '全員攻擊力 ＋4%'], go: run => { spAll(run, -.25); run.atk *= 1.04; return '八點五十八分打卡。贏了一分鐘，代價是少睡一小時'; } },
     { label: '讓它繼續代打', icon: 'up_nap', kind: 'rest', lines: ['報帳額度 －15', '全員 SP ＋40%'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; spAll(run, .4); return '每天多睡十一分鐘。分身的電費算你的，不過值得'; } }] },
   c2_mr_meeting: { name: '分身代開會', map: 'mirror', text: '會議邀請上寫著「本人或分身擇一出席即可」。你的分身已經先按了接受。', opts: [
-    { label: '跟去旁聽', icon: 'up_dossier', kind: 'buff', lines: ['全員 SP －15%', '下一場：敵方攻擊 －15%'], go: run => { spAll(run, -.15); nextAdd(run, { down: .15 }); return '坐在自己的分身後面聽了一小時，把它的習慣動作全記下了'; } },
+    { label: '跟去旁聽', icon: 'up_dossier', kind: 'buff', lines: ['全員 SP －15%', '下一場：敵方前兩次攻擊 －15%'], go: run => { spAll(run, -.15); nextAdd(run, { down: .15 }); return '坐在自己的分身後面聽了一小時，把它的習慣動作全記下了'; } },
     { label: '讓分身去', icon: 'up_nap', kind: 'heal', lines: ['全員 HP ＋20%', '全員 SP ＋20%'], go: run => { hpAll(run, .2); spAll(run, .2); return '分身開會，本人補眠。它寫的會議紀錄比你自己寫的還清楚'; } }] },
   c2_mr_review: { name: '分身考績甲等', map: 'mirror', text: '考績出來了。你的分身拿甲等，評語是「配合度高，從不請假」；你拿乙等。', opts: [
     { label: '去申訴', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －20%', '報帳額度 ＋45'], go: run => { spAll(run, -.2); run.coin += 45; return '附了十二頁佐證去申訴。考績沒改，倒是補發了一筆獎金'; } },

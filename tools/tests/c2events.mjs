@@ -33,7 +33,7 @@ function parseLine(l, e) { let m; const sg = s => s === '＋' ? 1 : -1;
   if ((m = /^全員 HP ([＋－])(\d+)%$/.exec(l))) { e.hp += sg(m[1]) * m[2] / 100; e.hpN++; } else if ((m = /^全員 SP ([＋－])(\d+)%$/.exec(l))) { e.sp += sg(m[1]) * m[2] / 100; e.spN++; }
   else if ((m = /^主角 HP －(\d+)%$/.exec(l))) e.hero += m[1] / 100; else if ((m = /^報帳額度 ([＋－])(\d+)$/.exec(l))) e.coin += sg(m[1]) * m[2];
   else if ((m = /^全員攻擊力 ＋(\d+)%$/.exec(l))) e.atk *= 1 + m[1] / 100; else if ((m = /^受到的傷害 －(\d+)%$/.exec(l))) e.def *= 1 - m[1] / 100; else if ((m = /^每場開場氣勢 ＋(\d+)$/.exec(l))) e.mo += +m[1];
-  else if ((m = /^下一場：氣勢 ＋(\d+)$/.exec(l))) e.nMo += +m[1]; else if ((m = /^下一場：前排護盾 ＋(\d+)$/.exec(l))) e.nWard += +m[1]; else if ((m = /^下一場：敵方攻擊 －(\d+)%$/.exec(l))) e.nDown += m[1] / 100; else if ((m = /^下一場：敵人 HP －(\d+)%$/.exec(l))) e.nFoe *= 1 - m[1] / 100;
+  else if ((m = /^下一場：氣勢 ＋(\d+)$/.exec(l))) e.nMo += +m[1]; else if ((m = /^下一場：前排護盾 ＋(\d+)$/.exec(l))) e.nWard += +m[1]; else if ((m = /^下一場：敵方(?:前兩次)?攻擊 －(\d+)%$/.exec(l))) e.nDown += m[1] / 100; else if ((m = /^下一場：敵人 HP －(\d+)%$/.exec(l))) e.nFoe *= 1 - m[1] / 100;
   else if (l === '隨機一招升級成＋') e.train++; else if (l === '隨機一個進階強化') e.up2++; else if (l === '隨機一個核心強化') e.up3++; else if (l === '失去一個隨機強化') e.lose++; else if (l === '一位同事加入（隨機）') e.join++; else if (l === '什麼都沒有') { /* 沒事 */ }
   else if ((m = /^隨機(一|兩)件(戰術|稀有)道具$/.exec(l))) e[m[2] === '戰術' ? 'rndC' : 'rndR'] += m[1] === '一' ? 1 : 2;
   else if ((m = /^(.+?) ([＋－])(\d+)$/.exec(l)) && ITEM_BY_NAME[m[1]]) { const k = ITEM_BY_NAME[m[1]]; e.items[k] = (e.items[k] || 0) + sg(m[2]) * m[3]; }
