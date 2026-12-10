@@ -29,7 +29,7 @@ for (const id of [...R.ALL]) if (!units[id]) R.ALL.splice(R.ALL.indexOf(id), 1);
 // 大地圖與卡片用的圖（桌面、藍圖、站點圖示、強化與招式的小圖示）。載不到就用程式畫的替代
 const loadImg = url => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
 A.map = { table: null, blueprint: null, cover: await loadImg('art/map/cover.jpg') }; A.icons = {};
-const uiArt = () => Promise.all([loadImg('art/map/table.jpg').then(im => { A.map.table = im; }), loadImg('art/map/blueprint.jpg').then(im => { A.map.blueprint = im; }), ...['battle', 'elite', 'rest', 'gift', 'shop', 'event', 'recruit', 'rescue', 'hunt', 'chief', 'boss', 'clock', 'bo_atk', 'bo_def', 'bo_hp', 'bo_spd', 'store', 'up_coin', 'up_dice', ...Object.keys(R.ITEMS).map(R.itemIcon).filter(n => n && n.startsWith('it_')), ...new Set(Object.keys(R.UPGRADES).map(k => 'up_' + (R.UPGRADES[k].ic || k))), 'sk_ult', ...new Set(Object.values(R.SKILLS).flat().map(k => 'sk_' + (k.ic || k.key)))].map(async n => { A.icons[n] = await loadImg(`art/map/icons/${n}.png`); })]).then(() => { for (const k of Object.values(R.SKILLS).flat()) if (k.ic) A.icons['sk_' + k.key] = A.icons['sk_' + k.ic]; for (const k in R.UPGRADES) if (R.UPGRADES[k].ic) A.icons['up_' + k] = A.icons['up_' + R.UPGRADES[k].ic]; });      // 新招式先借舊招式的圖示
+const uiArt = () => Promise.all([loadImg('art/map/table.jpg').then(im => { A.map.table = im; }), loadImg('art/map/blueprint.jpg').then(im => { A.map.blueprint = im; }), ...['battle', 'elite', 'rest', 'gift', 'shop', 'event', 'recruit', 'rescue', 'hunt', 'chief', 'boss', 'clock', 'rush', 'party', 'bo_atk', 'bo_def', 'bo_hp', 'bo_spd', 'store', 'up_coin', 'up_dice', ...Object.keys(R.ITEMS).map(R.itemIcon).filter(n => n && n.startsWith('it_')), ...new Set(Object.keys(R.UPGRADES).map(k => 'up_' + (R.UPGRADES[k].ic || k))), 'sk_ult', ...new Set(Object.values(R.SKILLS).flat().map(k => 'sk_' + (k.ic || k.key)))].map(async n => { A.icons[n] = await loadImg(`art/map/icons/${n}.png`); })]).then(() => { for (const k of Object.values(R.SKILLS).flat()) if (k.ic) A.icons['sk_' + k.key] = A.icons['sk_' + k.ic]; for (const k in R.UPGRADES) if (R.UPGRADES[k].ic) A.icons['up_' + k] = A.icons['up_' + R.UPGRADES[k].ic]; });      // 新招式先借舊招式的圖示
 // 一輪＝走完行程表（肉鴿路線，rules.js 的 MAP）。開局選人選招式之後才真正開新的一輪；這裡先放一個暫時的，讓開始畫面後面有東西可以看
 const RAND = Q.has('seed') ? R.mulberry(+Q.get('seed')) : Math.random;
 let run = R.newRun(RAND, 'kui', 'draft'); R.prepare(run);
@@ -642,7 +642,7 @@ function nextTurn() {
 const TIP_BTN = { party_toast: '技能', party_encore: '換人', party_chairman: '奧義', super: '超級化', swap: '換人', unite: '技能', ult: '奧義', charge: '防禦', tw_pot: '防禦', locks: '技能', combo: '技能', tw_night: '攻擊', tw_roof: '技能', audit: '奧義' };      // 便條對應的指令按鈕
 const TIPS = { items2: ['道具不只補血', '訂書機、暖暖包這類攻擊道具可以直接打人：不吃攻擊力，但會算弱點和標記。', '用道具會用掉這次行動，SP 不夠時很好用。'], express2: ['急件快遞', '這一場第一件道具用完，還能接著下指令。'], super: ['超級化', '氣勢滿 100 可以變身：用掉 60 氣勢，不算一次行動。', '三回合內傷害加倍、招式不花 SP；每人每場一次。'], pets: ['召喚的老鼠', '灰鼠、棕鼠在場三回合，輪到牠們會自己動。', '棕鼠擋單體攻擊，灰鼠送黑咖啡、咬敵人。'], blind: ['看不出敵人的打算', '現在看不到敵人的弱點，也不知道他們下一步要做什麼。', '小燕或學姊在場時才看得到。'], sense: ['看得出敵人的打算了', '小燕、學姊在場時，敵人頭上會顯示弱點格和下一步行動。', '嫌字太多：點左上角的眼睛可以收起來。'], basics: ['怎麼打', '攻擊、招式、防禦都會累積上方的「氣勢」。', '氣勢到 40 就能放奧義；招式只花 SP。'], ult: ['奧義可以放了', '放奧義會用掉 40 氣勢和自己的 SP。', '氣勢全隊共用，想清楚給誰放。'],
   charge: ['頭目在蓄力', '他下一次行動會打全體。', '現在防禦，或用坦克的招式、奧義擋下來。'], broken: ['頭目理虧了', '底氣歸零：他下一次行動取消。', '這段時間打他的傷害是 1.5 倍，趁現在全力打。'],
-  party_toast: ['續杯', '協理每被普通攻擊打中一次就多一杯，下一擊多兩成，最多三杯。', '普攻留給小兵，用招式打他；他理虧的時候普攻不算。'], party_encore: ['追光燈', '副總蓄力時站進追光燈，什麼都打不到。', '換人上場（接棒）或用任何一個道具，追光燈就被搶走。'], party_chairman: ['加碼', '董事長蓄力時送我方 20 氣勢；大招出手時氣勢還有 40 以上，大招多六成。', '在他出手前放奧義，把氣勢花到 40 以下。'],
+  party_toast: ['續杯', '協理每被普通攻擊打中一次就多一杯，下一擊多兩成，最多三杯。', '普攻留給小兵，用招式打他；他理虧的時候普攻不算。'], party_encore: ['追光燈', '副總蓄力時站進追光燈，誰都打不到他。', '換人上場（接棒）或用任何一個道具，追光燈就被搶走。'], party_chairman: ['加碼', '董事長蓄力時送我方 20 氣勢；大招出手時氣勢還有 40 以上，大招多六成。', '在他出手前放奧義，把氣勢花到 40 以下。'],
   hell_gate2: ['門禁', '兩隻警衛各鎖住人資長一個弱點，鎖住的弱點打了不算。', '先打倒警衛解開弱點，才削得動她的底氣。'], hell_archive2: ['存檔讀檔', '主任蓄力時會存檔，放大招時讀檔，血回到存檔的時候。', '讀檔之前把他打到理虧，檔就壞了。'], hell_director2: ['加班時數', '總監每回合加班一小時，攻擊越來越重。', '把他打到理虧，時數就歸零。'],
   tw_pot2: ['剪黏護甲', '課長身上三片護甲，每片讓他少受一成傷害。', '打中弱點敲掉一片；三片掉光他就理虧。'], tw_night2: ['大招倒數', '總監頭上的倒數到 0 就放大招；他每行動一次少一。', '我方每用一次招式也會少一：招式省著用，普通攻擊不會。'], tw_roof2: ['三層違建', '處長的血分三層：水塔會回血、鐵皮普攻減半、最後是本體。', '每拆完一層他理虧一回合，趁機猛打。'],
   firm: ['底氣要打弱點', '這位頭目的底氣，只有打中弱點才削得動。', '先試出他怕什麼屬性，再集中打到他理虧。'], chief2: ['這鍋你背', '課長蓄力時把鍋掛在一個人身上，大招只打他。', '輪到背鍋的人時，用普通攻擊打課長，鍋就甩回去，大招落空。'], parrot2: ['鸚鵡長官', '他會學你：上一次打中他的屬性，接下來只吃一半傷害。', '不要連續用同一種屬性打他。'], monkey2: ['猴子長官', '他一直改需求：每回合開始換一組弱點。', '出手前看一下他頭上的弱點。'],
@@ -819,7 +819,7 @@ function resume() { const sv = saved; saved = null; if (!sv) return start(); AC.
   if (sv.pend === 'upgrade') { rescued = sv.rescued; openUpgrade(false); } else openHub(`讀取進度：從第 ${run.floor + 1} 站繼續`); }
 // 開局先選路線（網址加 ?map=office 或 ?map=mirror 就跳過這一步，測試用）
 let mapKey = 'office';
-const recLine = (map, first) => { const r0 = (PREF.rec || {})[map], ot = (PREF.ot || {})[map] || 0; return r0 && r0.n ? `通關 ${r0.n} 次　最快 ${r0.best} 回合` + (ot ? `　加班解鎖到 ${Math.min(ot, R.OT_MAX)} 級` : '') + (cycMax(map) > 1 ? `　${R.CYCLE_NAME[cycMax(map) - 1]}開放` : '') : first; };
+const recLine = (map, first, desc = []) => { const r0 = (PREF.rec || {})[map], ot = (PREF.ot || {})[map] || 0; return r0 && r0.n ? [desc[0], `通關 ${r0.n} 次`, `最快 ${r0.best} 回合`, ot ? `加班解鎖到 ${Math.min(ot, R.OT_MAX)} 級` : '', cycMax(map) > 1 ? `${R.CYCLE_NAME[cycMax(map) - 1]}開放` : ''].filter(Boolean) : [...desc, first]; };      /* 12/10：路線卡變六張，一行只放得下八個字。通關過的路線改列紀錄（一項一行），沒通關過才列介紹；每行八個字以內才不會斷在怪地方 */
 // 週目：通關一個週目才開下一個（PREF.cyc[地圖]＝開到第幾週目）；上一輪通關時的隊伍記在 PREF.team[地圖]，下一個週目從裡面挑一位帶走
 const cycMax = map => Math.max(1, Math.min(R.CYCLE_MAX, (PREF.cyc || {})[map] || 1)), carryPool = id => ((PREF.team || {})[mapKey] || []).filter(h => R.ALL.includes(h) && h !== 'vivi' && h !== id && units[h]);
 let cycKey = 1, carryKey = null;
@@ -830,12 +830,12 @@ function pickCarry(id, key) { carryKey = null; const pool = cycKey >= 2 ? carryP
 function start() { AC.resume(); playMusic('bgm/map'); saved = null; cycKey = 1; carryKey = null; jobOffer = null; jobRerolled = false; if (Q.has('map')) { mapKey = R.MAPS[Q.get('map')] ? Q.get('map') : 'office'; cycKey = Math.max(1, Math.min(R.CYCLE_MAX, +Q.get('cycle') || 1)); return pickStarter(); }      // 測試用：&cycle=2&carry=kevin
   if (!(PREF.seen || []).length && !PREF.rec && !Q.has('routes')) { mapKey = 'office'; otKey = 0; return pickStarter(); }      // 第一次玩：不用選路線，直接走一般行程（打過一場之後才會出現四條路線可以選；&routes 可以強制顯示）
   flowCards('route', start, { title: '今天走哪一條路線？', sub: '招募、休息每條路線都有；差別在對手、站數和岔路。', foot: '選一條路線', items: [
-    { label: '一般行程', tag: '討伐奧客總經理', icon: 'boss', big: true, lines: ['十站', '社畜小兵、甩鍋課長、奧客總經理', recLine('office', '第一次玩選這個')], go: () => { mapKey = 'office'; pickCycle(); } },
-    { label: '台灣篇', tag: '颱風天，照常上班', icon: 'chief', big: true, lines: ['十二站，三條支線', '廟埕燈會、不夜城夜市、頂樓加蓋', recLine('taiwan', '比一般行程難一點')], go: () => { mapKey = 'taiwan'; pickCycle(); } },
-    { label: '地獄分公司', tag: '離職申請處理中', icon: 'elite', big: true, lines: ['十三站，支線選了就走到底', '敵人會上護盾、下毒、點名列管', recLine('hell', '難；有補給站和免費特訓')], go: () => { mapKey = 'hell'; pickCycle(); } },
-    { label: '尾牙篇', tag: '今晚不談公事', icon: 'gift', big: true, lines: ['十三站，三場關鍵戰可以選怎麼準備', '簽到處、宴會廳辦桌、舞台後台', recLine('party', '難度跟地獄分公司差不多')], go: () => { mapKey = 'party'; pickCycle(); } },
-    { label: '鏡像內戰', tag: '難度很高', icon: 'elite', big: true, lines: ['十站', '對面站的是自己人的鏡像', recLine('mirror', '最後是鏡像 Vivi，帶著阿傑和小葵')], go: () => { mapKey = 'mirror'; pickCycle(); } },
-    { label: '頭目連戰', tag: '五場頭目，不打小關', icon: 'boss', big: true, lines: ['十二站，五場頭目戰', '三場可以自己挑對手', recLine('rush', '難；每場都給核心強化')], go: () => { mapKey = 'rush'; pickCycle(); } }] }); }
+    { label: '一般行程', tag: '討伐奧客總經理', icon: 'boss', big: true, lines: recLine('office', '第一次玩選這個', ['十站', '社畜小兵、甩鍋課長、奧客總經理']), go: () => { mapKey = 'office'; pickCycle(); } },
+    { label: '台灣篇', tag: '颱風天，照常上班', icon: 'chief', big: true, lines: recLine('taiwan', '比一般行程難一點', ['十二站，三條支線', '廟埕燈會、不夜城夜市、頂樓加蓋']), go: () => { mapKey = 'taiwan'; pickCycle(); } },
+    { label: '地獄分公司', tag: '離職申請處理中', icon: 'elite', big: true, lines: recLine('hell', '難；有免費特訓', ['十三站', '支線選了走到底', '護盾、下毒、點名']), go: () => { mapKey = 'hell'; pickCycle(); } },
+    { label: '尾牙篇', tag: '今晚不談公事', icon: 'party', big: true, lines: recLine('party', '難度同地獄分公司', ['十三站', '從簽到處打到舞台', '關鍵戰前先選準備']), go: () => { mapKey = 'party'; pickCycle(); } },
+    { label: '鏡像內戰', tag: '難度很高', icon: 'elite', big: true, lines: recLine('mirror', '最後是鏡像 Vivi，帶著阿傑和小葵', ['十站', '對面站的是自己人的鏡像']), go: () => { mapKey = 'mirror'; pickCycle(); } },
+    { label: '頭目連戰', tag: '五場頭目，不打小關', icon: 'rush', big: true, lines: recLine('rush', '難，但強化給得多', ['十二站', '五場頭目戰', '三場能自己挑對手']), go: () => { mapKey = 'rush'; pickCycle(); } }] }); }
 // 加班等級：通關過的地圖可以選更難的版本（每通關一次最高等級多解鎖一級）
 let otKey = 0;
 function pickOt() { const mx = Math.min(R.OT_MAX, (PREF.ot || {})[mapKey] || 0); otKey = 0; if (!mx || cycKey >= 2) return pickStarter(); const lv = [...new Set([0, mx > 1 ? mx - 1 : null, mx].filter(v => v != null))];

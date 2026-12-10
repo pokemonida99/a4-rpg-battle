@@ -1,6 +1,6 @@
 // 第二批內容（12/10）：8 個新強化、6 個新道具、5 個新菁英詞綴、加班等級 6～8。node tools/tests/c2relics.mjs
 // 每個強化：掛鉤真的觸發、次數上限有擋住；每個道具：用得出來、效果發生；每個詞綴：生效、獎勵拿得到；加班等級：生效；存檔讀回一致
-import * as R from '../../js/rules.js';
+import fs from 'node:fs'; import * as R from '../../js/rules.js';
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } };
 const near = (a, b, tol = 2) => Math.abs(a - b) <= tol;
 // 名冊：小葵、Kevin、小米、阿傑上場，黑輪候補（more 另外加人）
@@ -12,7 +12,7 @@ const noMinions = s => { for (const m of R.MINIONS) s.hp[m] = 0; };
 
 // ================= 強化 =================
 ok(['lunchbox', 'allnighter', 'megaphone', 'sofa'].every(k => R.UPGRADES[k].tier === 2 && !R.UPGRADES[k].old) && ['bumper', 'table', 'merge', 'cc'].every(k => R.UPGRADES[k].tier === 3), '四個進階、四個核心');
-for (const k of ['lunchbox', 'allnighter', 'megaphone', 'sofa', 'bumper', 'table', 'merge', 'cc']) { const U = R.UPGRADES[k]; ok(!!R.UP_TAG[k] && R.SETS[R.UP_TAG[k]], `${k} 有標籤`); ok(!!U.ic && !!R.UPGRADES[U.ic], `${k} 借的圖示 up_${U.ic} 存在`); ok(!/[—–]/.test(U.name + U.desc) && U.desc.split('，').every(l => l.length <= 30), `${k} 說明每段不超過 30 字、沒有破折號`); }
+for (const k of ['lunchbox', 'allnighter', 'megaphone', 'sofa', 'bumper', 'table', 'merge', 'cc']) { const U = R.UPGRADES[k]; ok(!!R.UP_TAG[k] && R.SETS[R.UP_TAG[k]], `${k} 有標籤`); ok(!U.ic && fs.existsSync(`art/map/icons/up_${k}.png`), `${k} 有自己的圖示 up_${k}.png`); ok(!/[—–]/.test(U.name + U.desc) && U.desc.split('，').every(l => l.length <= 30), `${k} 說明每段不超過 30 字、沒有破折號`); }
 // 隔夜便當：中毒 ＋60%、多一回合；沒有中毒來源不會出現
 { const a = fight(mk()), b = fight(mk(['lunchbox'])); a.items.toner = b.items.toner = 1; R.doItem(a, 'kui', 'toner', null); R.doItem(b, 'kui', 'toner', null); const m = minion(a);
   ok(a.poison[m].v === 350 && a.poison[m].n === 3 && b.poison[m].v === 560 && b.poison[m].n === 4, `隔夜便當：碳粉匣的毒 ${a.poison[m].v}×${a.poison[m].n} → ${b.poison[m].v}×${b.poison[m].n}`); }
@@ -66,7 +66,7 @@ for (const k of ['lunchbox', 'allnighter', 'megaphone', 'sofa', 'bumper', 'table
 const NEW_ITEMS = ['sanitizer', 'essence', 'ticket', 'snackbox', 'aircon', 'shredder'];
 ok(NEW_ITEMS.filter(k => R.ITEMS[k].rare === 1 && R.ITEMS[k].price > 0).length >= 2 && NEW_ITEMS.filter(k => R.ITEMS[k].rare === 2).length >= 3 && NEW_ITEMS.filter(k => R.ITEMS[k].rare === 3).length >= 1, '至少兩個普通、三個稀有、一個特級');
 ok(['sanitizer', 'essence'].every(k => R.ITEM_COMMON.includes(k)) && ['ticket', 'snackbox', 'aircon'].every(k => R.ITEM_RARE.includes(k)) && R.ITEM_SPECIAL.includes('shredder') && R.ITEM_SPECIAL.includes('usb'), '新道具進了普通、稀有、特級的清單');
-for (const k of NEW_ITEMS) { const it = R.ITEMS[k], run = mk(); ok(R.itemIcon(k) === 'it_' + it.ic && (it.ic === 'bag' || !!R.ITEMS[it.ic]), `${k} 借的圖示 ${R.itemIcon(k)}`); ok(R.itemCost(run, k, 'shop') > 0 && (it.rare > 1 ? R.itemCost(run, k, 'store') == null : R.itemCost(run, k, 'shop') === Math.ceil(it.price / 2)), `${k} 有價格`);
+for (const k of NEW_ITEMS) { const it = R.ITEMS[k], run = mk(); ok(R.itemIcon(k) === 'it_' + k && fs.existsSync(`art/map/icons/it_${k}.png`), `${k} 有自己的圖示 ${R.itemIcon(k)}.png`); ok(R.itemCost(run, k, 'shop') > 0 && (it.rare > 1 ? R.itemCost(run, k, 'store') == null : R.itemCost(run, k, 'shop') === Math.ceil(it.price / 2)), `${k} 有價格`);
   run.items[k] = 1; const s = fight(run); s.hp.kevin = 1500; const t = R.itemTargets(s, k, 'kui'); ok(t.length > 0, `${k} 有對象`); let r; try { r = R.doItem(s, 'kui', k, t[0] === 'all' ? null : it.aim === 'foe' ? t[0] : t.includes('kevin') ? 'kevin' : t[0]); } catch (e) { ok(false, `${k} 出錯 ${e.message}`); continue; } ok(r && r.kind === 'item' && s.items[k] === 0, `${k} 用掉了`); }
 ok(R.itemIcon('stapler') === 'it_stapler' && R.itemIcon('tea') === null && R.itemIcon('bento') === 'up_bento', '舊道具的圖示沒變');
 { const s = fight(mk()); s.items.sanitizer = 1; for (const h of R.FRONT) s.hp[h] = 1000; s.hmark.kui = 2; s.hpoison.mi = { k: .05, n: 2 }; s.smoke.jie = 'ma'; R.doItem(s, 'kevin', 'sanitizer', null);

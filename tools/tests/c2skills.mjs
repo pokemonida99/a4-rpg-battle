@@ -1,5 +1,5 @@
 // 內容更新 2：十五個新招式（NEW_SKILLS3）與八組新合體技，每一個真的放一次。node tools/tests/c2skills.mjs
-import * as R from '../../js/rules.js';
+import fs from 'node:fs'; import * as R from '../../js/rules.js';
 let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } };
 const NEW = { kui: 'tableflip', jie: 'seenzone', kevin: 'firewall', mi: 'thankyou', yan: 'uninvite', heilun: 'namecard', cha: 'gossip', qiang: 'unbox', senpai: 'frozen', wu: 'poppers', you: 'passpot', fairy: 'cheese', xu: 'bitter', zhe: 'spill', an: 'citation' };
 const NEW_U = ['u_rush', 'u_intern', 'u_medkit', 'u_ship', 'u_lottery', 'u_room', 'u_squat', 'u_ball'];
@@ -17,7 +17,7 @@ for (const id in NEW) { const k = R.SKILLS[id].find(x => x.key === NEW[id]); ok(
   ok(k.name && k.name.length <= 7 && Number.isInteger(k.sp) && k.sp > 0 && k.note && k.desc && Array.isArray(k.fx) && k.fx.length, `${k.key} 欄位齊全、名字七個字以內`);
   ok(['foe', 'all', 'self', 'party', 'ally'].includes(k.target) && (k.target !== 'ally' || ['any', 'other', 'hurt', 'sp', 'down'].includes(k.ally)), `${k.key} 的對象`);
   ok(!!k.type === k.fx.some(x => x[0] === 'dmg') && (!k.type || R.TYPES[k.type]), `${k.key}：攻擊招才有屬性`);
-  { const src = R.SKILLS[id].find(x => x.key === k.ic); ok(src && !src.ic && src.key !== k.key, `${k.key} 借的圖示 ${k.ic} 是同一個人的舊招式`); }
+  ok(!k.ic && fs.existsSync(`art/map/icons/sk_${k.key}.png`), `${k.key} 有自己的圖示 art/map/icons/sk_${k.key}.png`);      // 12/10：原本借同一個人的舊招式（ic），圖示生好之後改成各有一張
   ok(!/[—─]|──/.test(k.name + k.note + k.desc), `${k.key} 的文字沒有破折號`);
   ok(R.SKILLS[id].at(-1).key === k.key, `${k.key} 排在最後（主角學招的順序不變）`); }
 ok(R.backOk('fairy', 'cheese') && !R.backOk('cha', 'gossip') && !R.backOk('wu', 'poppers'), '後排：鼠仙女的新招可以用，茶茶、小蝶的是攻擊招不行');
