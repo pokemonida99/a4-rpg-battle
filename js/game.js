@@ -740,7 +740,8 @@ const FORM = { 1: [[2.3, -.2]], 2: [[1.7, -1.0], [3.0, .5]], 3: [[1.4, -1.5], [2
 const BGSRC = { tw_1: ['art/bg/tw_1.jpg', .5, 0x9c98ac, 1, { ft: 0xa0a4b4, light: 0xffb060 }], tw_2: ['art/bg/tw_2.jpg', .5, 0xb0acc4, 1, { ft: 0xa49cb0, light: 0xffa8c8 }], tw_3: ['art/bg/tw_3.jpg', .5, 0xb4b8c8, 1, { ft: 0xa0acb4, light: 0xcfe8ff }], hell: ['art/bg/hell.jpg', .5, 0xc8b8b8, 1, { ft: 0xa89898, light: 0xff5a2a }],
   of_1: ['art/bg/of_1.jpg', .5, 0xd0ccd8, 2, { ft: 0x9c9094, light: 0xffa050 }], of_2: ['art/bg/of_2.jpg', .5, 0xd0ccd8, 2, { ft: 0x988c94, light: 0xffa050, carpet: ['#16382c', '#1f4a3a', '#0f2a20', '#b08a3c', '#e0c06a', '#0a1c16'] }],
   mi_1: ['art/bg/mi_1.jpg', .5, 0xd4d8e8, 2, { ft: 0x8c94b4, light: 0x7fb8ff, carpet: ['#1c2a52', '#2a3c6e', '#141e3e', '#8a94b0', '#c8d0e4', '#0e1430'] }], mi_2: ['art/bg/mi_2.jpg', .5, 0xd4d8e8, 2, { ft: 0x90a8b0, light: 0x6fe0e8 }], mi_3: ['art/bg/mi_3.jpg', .5, 0xd4d8e8, 2, { ft: 0x9c94b8, light: 0xb08cff, carpet: ['#2c1450', '#40206e', '#200e3c', '#9a96b8', '#d4d0ea', '#160a2c'] }] }, BG = {}, FL = {};      // 一般行程、鏡像內戰的背景（11/22 使用者要畫的，art/raw/jobs21.sh）；一般行程的魔王站不掛圖，留著 3D 王座大廳
-const bgOf = () => run.map === 'taiwan' ? (run.floor <= 4 ? 'tw_1' : run.floor <= 8 ? 'tw_2' : 'tw_3') : run.map === 'hell' ? 'hell' : run.map === 'mirror' ? (run.floor <= 4 ? 'mi_1' : run.floor <= 8 ? 'mi_2' : 'mi_3') : run.map === 'office' ? (run.floor <= 4 ? 'of_1' : run.floor <= 8 ? 'of_2' : null) : null;
+const RUSH_BG = { chief: 'of_1', parrot: 'of_1', monkey: 'of_1', audit: 'of_2', pig: 'of_2', tw_pot: 'tw_1', tw_night: 'tw_2', tw_roof: 'tw_3', hell_gate: 'hell', hell_archive: 'hell', hell_director: 'hell' };      // 頭目連戰：背景跟著對手原本的地圖走
+const bgOf = () => run.map === 'rush' ? RUSH_BG[R.stageOf(run, run.node)] || null : run.map === 'taiwan' ? (run.floor <= 4 ? 'tw_1' : run.floor <= 8 ? 'tw_2' : 'tw_3') : run.map === 'hell' ? 'hell' : run.map === 'mirror' ? (run.floor <= 4 ? 'mi_1' : run.floor <= 8 ? 'mi_2' : 'mi_3') : run.map === 'office' ? (run.floor <= 4 ? 'of_1' : run.floor <= 8 ? 'of_2' : null) : null;
 function stageBackdrop() { const k = bgOf(), src = BGSRC[k]; if (!src) return arena.setBackdrop(null); const put = () => arena.setBackdrop(BG[k], src[2], src[1], src[3] || 1, FL[k] ? { ...src[4], floor: FL[k] } : null); if (BG[k]) return put(); arena.setBackdrop(null);
   Promise.all([loadImg(src[0]), loadImg(`art/tex/floor_${k}.png`)]).then(([im, fl]) => { BG[k] = im; FL[k] = fl && fl.width === 201 ? fl : null; if (im && bgOf() === k && phase !== 'hub') put(); }).catch(() => {}); }      // 地板圖 art/tex/floor_<背景代號>.png（201×201）；沒有或尺寸不對就留著大廳的地板
 function enterStage() { stageBackdrop(); btReset();
@@ -822,11 +823,12 @@ function pickCarry(id, key) { carryKey = null; const pool = cycKey >= 2 ? carryP
   flowCards('carry', () => pickCarry(id, key), { title: '帶誰一起出發？', sub: `${R.CYCLE_NAME[cycKey - 1]}：從上一輪通關的隊伍裡帶一位` + (cycKey >= 3 ? '，Vivi 也會一起來。' : '。'), foot: '選一位', items: pool.slice(0, 5).map(h => { const cd = heroCard(h, () => { carryKey = h; pickJob(id, key); }); return { ...cd, tag: cd.tag + (R.SUPERS.includes(h) ? '　★ 可以超級化' : '') }; }) }); }
 function start() { AC.resume(); playMusic('bgm/map'); saved = null; cycKey = 1; carryKey = null; jobOffer = null; jobRerolled = false; if (Q.has('map')) { mapKey = R.MAPS[Q.get('map')] ? Q.get('map') : 'office'; cycKey = Math.max(1, Math.min(R.CYCLE_MAX, +Q.get('cycle') || 1)); return pickStarter(); }      // 測試用：&cycle=2&carry=kevin
   if (!(PREF.seen || []).length && !PREF.rec && !Q.has('routes')) { mapKey = 'office'; otKey = 0; return pickStarter(); }      // 第一次玩：不用選路線，直接走一般行程（打過一場之後才會出現四條路線可以選；&routes 可以強制顯示）
-  flowCards('route', start, { title: '今天走哪一條路線？', sub: '招募、休息、事件每條路線都有；差別在對手、站數和岔路。', foot: '選一條路線', items: [
+  flowCards('route', start, { title: '今天走哪一條路線？', sub: '招募、休息每條路線都有；差別在對手、站數和岔路。', foot: '選一條路線', items: [
     { label: '一般行程', tag: '討伐奧客總經理', icon: 'boss', big: true, lines: ['十站', '社畜小兵、甩鍋課長、奧客總經理', recLine('office', '第一次玩選這個')], go: () => { mapKey = 'office'; pickCycle(); } },
     { label: '台灣篇', tag: '颱風天，照常上班', icon: 'chief', big: true, lines: ['十二站，三條支線', '廟埕燈會、不夜城夜市、頂樓加蓋', recLine('taiwan', '比一般行程難一點')], go: () => { mapKey = 'taiwan'; pickCycle(); } },
     { label: '地獄分公司', tag: '離職申請處理中', icon: 'elite', big: true, lines: ['十三站，支線選了就走到底', '敵人會上護盾、下毒、點名列管', recLine('hell', '難；有補給站和免費特訓')], go: () => { mapKey = 'hell'; pickCycle(); } },
-    { label: '鏡像內戰', tag: '難度很高', icon: 'elite', big: true, lines: ['十站', '對面站的是自己人的鏡像', recLine('mirror', '最後是鏡像 Vivi，帶著阿傑和小葵')], go: () => { mapKey = 'mirror'; pickCycle(); } }] }); }
+    { label: '鏡像內戰', tag: '難度很高', icon: 'elite', big: true, lines: ['十站', '對面站的是自己人的鏡像', recLine('mirror', '最後是鏡像 Vivi，帶著阿傑和小葵')], go: () => { mapKey = 'mirror'; pickCycle(); } },
+    { label: '頭目連戰', tag: '五場頭目，不打小關', icon: 'boss', big: true, lines: ['十二站，五場頭目戰', '三場可以自己挑對手', recLine('rush', '難；每場都給核心強化')], go: () => { mapKey = 'rush'; pickCycle(); } }] }); }
 // 加班等級：通關過的地圖可以選更難的版本（每通關一次最高等級多解鎖一級）
 let otKey = 0;
 function pickOt() { const mx = Math.min(R.OT_MAX, (PREF.ot || {})[mapKey] || 0); otKey = 0; if (!mx || cycKey >= 2) return pickStarter(); const lv = [...new Set([0, mx > 1 ? mx - 1 : null, mx].filter(v => v != null))];
@@ -839,7 +841,7 @@ function pickSkill(id) { flowCards('skill', () => pickSkill(id), { title: `${DEF
 const ACH = [['first', '到職第一天', '打贏第一場戰鬥'], ['weak5', '對症下藥', '一場戰鬥打中弱點 5 次'], ['lock', '全部退件', '頭目蓄力時，把三個屬性鎖全拆掉'], ['combo3', '一搭一唱', '一場戰鬥打出 3 次連攜'], ['unite', '默契十足', '放一次合體技'], ['unite5', '跨部門合作', '用過 5 種不同的合體技'],
   ['swap', '輪調', '戰鬥中換過人，而且打贏'], ['noitem', '不靠補給', '不用道具打贏一個頭目'], ['brk3', '理虧三連', '一場戰鬥讓頭目理虧 3 次'], ['fast', '速戰速決', '6 回合內打贏一個頭目'], ['ult3', '火力全開', '一場戰鬥放 3 次奧義'], ['healthy', '游刃有餘', '打贏頭目時，上場的人 HP 都在八成以上'],
   ['wok', '這鍋不背', '被剪黏甩鍋課長點名背鍋時，用防禦彈回去'], ['sign', '熄燈', '用普攻把不夜城營運總監的招牌打熄'], ['proj', '專案腰斬', '打倒猴子長官的臨時專案，讓他的大招落空'], ['echo', '沒人附議', '先打倒被附議的小兵，讓鸚鵡長官的附議落空'],
-  ['c_office', '準時下班', '通關一般行程'], ['c_taiwan', '颱風假', '通關台灣篇'], ['c_hell', '離職成功', '通關地獄分公司'], ['c_mirror', '跟自己和解', '通關鏡像內戰'], ['nodown', '全員到齊', '打贏最後的頭目，那一場沒有人倒下'], ['ot3', '加班達人', '加班等級 3 以上通關'],
+  ['c_office', '準時下班', '通關一般行程'], ['c_taiwan', '颱風假', '通關台灣篇'], ['c_hell', '離職成功', '通關地獄分公司'], ['c_mirror', '跟自己和解', '通關鏡像內戰'], ['c_rush', '感謝參與', '通關頭目連戰'], ['nodown', '全員到齊', '打贏最後的頭目，那一場沒有人倒下'], ['ot3', '加班達人', '加班等級 3 以上通關'],
   ['job3', '斜槓', '用 3 種不同的職位通關'], ['set', '成套採購', '一趟行程湊齊一組套裝（同標籤三個強化）'], ['full6', '滿編', '帶滿 6 個人通關'], ['plus5', '在職進修', '一趟行程把 5 個招式特訓成「＋」'], ['weak20', '知己知彼', '揭曉 20 個敵人的弱點'], ['met16', '全員見過', '遇過全部 16 位夥伴'],
   ['core2', '核心幹部', '一趟行程拿到 2 個核心強化'], ['itembrk', '一章定案', '用道具讓頭目理虧'], ['quick', '急件處理', '用急件快遞快用一件道具'], ['item3', '工具人', '一場戰鬥用 3 種不同的道具並打贏']];      // 11/24 系統改版新增
 const achN = () => ACH.filter(a => (PREF.ach || {})[a[0]]).length, achNew = [];      // achNew：剛拿到、還沒顯示完的（右上角小紙條）
@@ -858,6 +860,7 @@ const STORY = {
   office: { icon: 'boss', title: '今天的行程', intro: ['早上八點五十九分，打卡鐘還沒響。', '聽說奧客總經理今天又要來「了解一下進度」。', '一個人擋不住，路上能拉幾個同事算幾個。', '目標很簡單：今天，準時下班。'], end: ['奧客總經理收起名片，說他「再回去想想」。', '沒有人加薪，也沒有人被表揚。', '但六點整，辦公室的燈真的關了。'] },
   taiwan: { icon: 'chief', title: '颱風天，照常上班', intro: ['颱風警報發了，公司群組只回一句：「照常上班。」', '廟埕在趕燈會、夜市在衝業績、頂樓還在加蓋。', '每一關的主管都說：這個很急。', '那就一關一關問上去：到底誰說不能放假。'], end: ['鐵皮屋頂終於不再往上蓋了。', '處長說停班停課的公告「其實早上就簽了」。', '雨還在下，至少不用再繞回公司。'] },
   hell: { icon: 'elite', title: '離職申請處理中', intro: ['離職申請被退件，理由欄寫著：「請洽地下分公司」。', '電梯一路往下，樓層顯示早就不是數字。', '這裡的人都說自己只是暫時支援，已經支援很久了。', '把章蓋齊，才能從正門走出去。'], end: ['章蓋齊了，永續加班總監只說了兩個字：「核准。」', '離職申請單自己燒了起來，灰飄得很輕。', '電梯往上，這次按鈕有反應。'] },
+  rush: { icon: 'boss', title: '主管擂台賽', intro: ['公司宣布舉辦「跨部門交流賽」，說是自由參加。', '報名表上，你的名字已經被主管填好了。', '對手名單很眼熟：全是各樓層最難搞的那幾位。', '五場打完，才准下班。'], end: ['五位主管排成一列，沒有人想先開口。', '交流賽的獎盃是一個馬克杯，上面印著「感謝參與」。', '你把它放在茶水間，然後準時打卡。'] },
   mirror: { icon: 'elite', title: '鏡像內戰', intro: ['公司引進了「數位分身」，說可以幫大家分擔工作。', '結果分身比本人準時、比本人聽話，還不會請假。', '主管開始問：那本人還需要來嗎？', '去跟自己把話講清楚。'], end: ['分身們排成一列，交回了識別證。', '鏡子裡的自己問：「明天換你加班？」', '你把鏡子轉向牆壁，打卡下班。'] } };
 const JOB_ICON = { fire: 'up_ember', welfare: 'up_firstaid', risk: 'up_partition', window: 'up_tabs', duty: 'sk_nightshift', edu: 'up_learn', buyer: 'shop', hr: 'recruit', host: 'up_bell', staff: 'rest' };
 let jobKey = null, jobRerolled = false;
@@ -1160,7 +1163,8 @@ const sx = (k, pts) => pts.map(([x, y]) => [TWX[k] + x, y]);      // 各站位�
 const TW_STN = [sx(0, [[363, 628]]), sx(0, [[641, 351], [643, 628], [644, 874]]), sx(0, [[927, 351], [918, 628], [938, 874]]), sx(0, [[1213, 351], [1211, 628], [1241, 874]]), sx(0, [[1400, 600]]),
   sx(1, [[277, 315], [271, 586], [271, 846]]), sx(1, [[610, 315], [1000, 590], [611, 847]]), sx(1, [[935, 315], [1338, 587], [935, 847]]), sx(1, [[1297, 315]]),
   sx(2, [[361, 388], [434, 601], [384, 803]]), sx(2, [[808, 350], [925, 549], [910, 751]]), sx(2, [[1300, 330]])];
-const LAY = { office: { sheets: [['blueprint', 0, 0]], stn: STN, via: VIA, start: START }, mirror: { sheets: [['blueprint', 0, 0]], stn: STN, via: VIA, start: START, flip: true },
+const RUSH_STN = [[[430, 868]], [[650, 868]], [[870, 868]], [[1090, 868]], [[1100, 512], [1100, 612]], [[880, 512], [880, 612]], [[660, 512], [660, 612]], [[440, 512], [440, 612]], [[440, 318], [440, 418], [250, 368]], [[720, 318], [720, 418]], [[1000, 318], [1000, 418]], [[768, 190]]];      // 頭目連戰：用一般行程的地圖紙，12 站（下排 4、中排 4、上排 3、頂樓決賽）
+const LAY = { office: { sheets: [['blueprint', 0, 0]], stn: STN, via: VIA, start: START }, rush: { sheets: [['blueprint', 0, 0]], stn: RUSH_STN, via: { 3: [[1347, 868], [1347, 562]], 7: [[200, 562], [200, 368]] }, start: START }, mirror: { sheets: [['blueprint', 0, 0]], stn: STN, via: VIA, start: START, flip: true },
   // 地獄分公司：兩張地圖紙（design/hell/README.md 的空位座標）。第 5 站頭目在第一張右邊的電梯，最後三層在第二張右邊打通的大辦公廳
   hell: { sheets: [['hell_1', 0, 0], ['hell_2', 1580, 0]], via: {}, start: [150, 626], titles: ['地下一到三層', '最深處'],
     stn: [[[344, 626]], [[619, 626]], [[897, 358], [897, 626], [897, 891]], [[1176, 358], [1175, 626], [1176, 891]], [[1384, 626]],

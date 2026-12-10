@@ -383,6 +383,24 @@ MAPS.hell = [
   [B('hell_director', '魔王', 'boss')],
 ];
 export const supply = (run, nd) => { for (const k in nd.give || {}) run.items[k] += nd.give[k]; };
+// 頭目連戰（12/10 使用者要更多內容）：12 站、5 場頭目戰，其中三場可以選對手；沒有一般戰鬥、沒有事件。開局連招兩位同事、領一次福利，之後每打完一場頭目有一站可以休息、採買或招募。
+// 頭目從三張地圖借來（一般行程、台灣篇、地獄分公司），每場照樣給頭目級獎勵（保證一個核心）。RUSH_K＝這條路線敵人血與攻擊的倍率（照第幾站）：前面沒幾個強化要放水，後面核心多了要加壓
+const BOSSN = (stage, pool, sub) => ({ type: 'battle', stage, ...(pool ? { pool } : {}), tag: '頭目', icon: 'chief', sub });
+MAPS.rush = [
+  [N('recruit', '人力仲介', '招募', 'recruit', '三位同事選一位同行')],
+  [N('recruit', '隔壁部門借人', '招募', 'hunt', '三位同事選一位同行')],
+  [N('gift', '賽前福委會', '福利', 'gift', '直接三選一強化')],
+  [BOSSN('chief', ['chief', 'parrot', 'monkey'], '第一戰：辦公室的主管')],
+  [N('recruit', '板凳區', '招募', 'recruit', '三位同事選一位同行'), N('shop', '場邊報帳處', '採買', 'shop', '道具半價、稀有道具、強化、特訓')],
+  [BOSSN('tw_pot', null, '第二戰：廟埕的剪黏課長'), BOSSN('hell_gate', null, '第二戰：地下的門禁人資長')],
+  [N('rest', '休息室', '休息', 'rest', 'HP 回復一半　SP 補滿'), N('gift', '中場福委會', '福利', 'gift', '直接三選一強化')],
+  [BOSSN('audit', ['audit', 'pig'], '第三戰：考績或搶功'), BOSSN('tw_night', null, '第三戰：不夜城營運總監')],
+  [N('recruit', '替補席', '招募', 'recruit', '三位同事選一位同行'), N('shop', '場邊報帳處', '採買', 'shop', '道具半價、稀有道具、強化、特訓'), N('rest', '休息室', '休息', 'rest', 'HP 回復一半　SP 補滿')],
+  [BOSSN('hell_archive', null, '第四戰：永存檔案室主任'), BOSSN('tw_roof', null, '第四戰：鐵皮增建處長')],
+  [N('rest', '休息室', '休息', 'rest', 'HP 回復一半　SP 補滿'), N('gift', '決賽前福委會', '福利', 'gift', '直接三選一強化')],
+  [{ type: 'battle', stage: 'boss', pool: ['boss', 'hell_director'], tag: '魔王', icon: 'boss', sub: '決賽：奧客總經理或永續加班總監' }],
+];
+export const RUSH_K = [1, 1, 1, .8, 1, .9, 1, .92, 1, .92, 1, 1], rushK = run => run && run.map === 'rush' ? RUSH_K[run.floor] || 1 : 1;
 export let MAP = MAPS.office;
 export const useMap = key => { MAP = MAPS[key] || MAPS.office; return MAP; };
 // 有 pool 的站每一輪抽一種敵人組合（記在 run.alt[原本的 stage]）；stageOf＝這一輪這一站實際打哪一場。舊存檔沒有 alt，就打原本那一場
@@ -664,7 +682,7 @@ export function join(run, id) { if (run.roster.includes(id) || run.roster.length
 // 第一場的陪打：沒被選的那位主角先同行（run.guest），打贏第一場就離隊（endStage），之後還是可能在招募站遇到
 export const hrOffer = run => { const p = ALL.filter(id => id !== 'vivi' && !run.roster.includes(id) && !STARTERS.includes(id)); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(run.rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p.slice(0, 3); };
 export const guestOf = starter => STARTERS.find(id => id !== starter) || null;
-export function addGuest(run) { const g = run.starter && guestOf(run.starter); if (!g || run.cycle >= 2 || run.floor !== 0 || run.tally.fights > 0 || run.roster.includes(g) || !join(run, g)) return null; run.guest = g; return g; }
+export function addGuest(run) { const g = run.starter && guestOf(run.starter); if (!g || run.map === 'rush' || run.cycle >= 2 || run.floor !== 0 || run.tally.fights > 0 || run.roster.includes(g) || !join(run, g)) return null; run.guest = g; return g; }
 const leave = (run, id) => { run.roster.splice(run.roster.indexOf(id), 1); delete run.hp[id]; delete run.sp[id]; delete run.skills[id]; run.plus = (run.plus || []).filter(p => !String(p).startsWith(id + ':')); };
 // 名冊滿了還要帶人：joinOrSwap 的 who＝玩家指定誰離隊；沒指定就換掉名冊最後一位（主角不會被換掉）。回傳被換掉的人（沒滿就是 ''）；帶不了回傳 null
 export const swapOut = run => run.roster.length < rosterMax(run) ? '' : [...run.roster].reverse().find(h => h !== run.starter) || null;
@@ -835,7 +853,7 @@ export function newState(run = newRun()) {
   if (typeof run === 'function') { run = newRun(run); run.floor = MAP.length - 1; run.node = MAP[run.floor][0]; }      // 舊用法 newState(rand)：五人隊直接打魔王
   const st = STAGES[stageOf(run, run.node)], rand = run.rand, act = active(run); const back0 = backOf(run); HEROES.length = 0; HEROES.push(...act); FRONT.length = 0; FRONT.push(...act.filter(id => id !== back0));
   const nx = run.next || { foeHp: 1, ward: 0 }; run.next = null;      // 事件給的「下一場戰鬥」加成，進場就用掉
-  const af = affixOf(run), [hk0, ak0] = SCALE[Math.min(4, HEROES.length)], hk = hk0 * nx.foeHp * cycK(run), ak = ak0 * (af === 'late' ? 1.2 : 1) * (run.map === 'mirror' ? .9 : 1) * cycK(run), sc = (v, k) => Math.round(v * k);      // 鏡像內戰本來就難，敵人攻擊打九折
+  const af = affixOf(run), [hk0, ak0] = SCALE[Math.min(4, HEROES.length)], hk = hk0 * nx.foeHp * cycK(run) * rushK(run), ak = ak0 * (af === 'late' ? 1.2 : 1) * (run.map === 'mirror' ? .9 : 1) * cycK(run) * rushK(run), sc = (v, k) => Math.round(v * k);      // 鏡像內戰本來就難，敵人攻擊打九折
   const mir = isMirror(st), slots = foeSlots(run, st), ck = cycK(run);
   const kind = {}, spare = Object.keys(KINDS).filter(k => KINDS[k].hero && !Object.values(st.kinds || {}).includes(k) && !(st.boss && k === 'm_' + st.boss.hero)); MINIONS.length = 0; MINIONS.push(...slots);
   for (const m of SLOTS) { const want = (st.kinds || {})[m] || (mir && slots.includes(m) ? 'random' : null); kind[m] = want === 'random' ? spare.splice(Math.floor(rand() * spare.length), 1)[0] : want || st.base || 'drone'; const K = KINDS[kind[m]], H = mir && K.hero ? STAT[K.hero] : null;
