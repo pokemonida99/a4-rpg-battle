@@ -115,6 +115,18 @@ Orchestral Jrpg Rival Battle Theme, Live Symphonic Orchestra, 156 Bpm, E Minor. 
 Orchestral Jrpg Boss Theme, Regal And Dangerous, Live Symphonic Orchestra, 162 Bpm, B Minor. A Royal Trumpet Fanfare Opens And Immediately Turns Dark, Then A Solo Violin And A Solo Cello Trade A Fast, Elegant, Singable Melody Over Harpsichord And Driving Strings. Galloping Snare, Celesta Echoes, Bold French Horns, Timpani, Harp Glissandos. Proud, Elegant, Menacing. No Slow Intro. Clear A Section, B Section As A Twisted Courtly Dance With Woodwinds, Then A Triumphant Return With Full Brass And A Key Change Up. Warm Concert Hall Sound, Real Instruments, No Synths, No Vocals, No Choir. Instrumental.
 ```
 
+**尾牙篇（12/10 新增）**
+
+使用者 12/10：配樂他自己處理，不用寫提示詞，只要說大概要什麼音樂。尾牙篇可以放三首（沒放就沿用主線的曲子）：
+
+| 檔名 | 用在哪 | 大概要什麼 |
+|---|---|---|
+| `party_map` | 尾牙篇的行程表 | 輕快、熱鬧、有點尷尬的宴會感，中速，可以循環 |
+| `party_battle` | 尾牙篇一般戰鬥 | 快板、吵鬧好玩，像整桌同事在起鬨 |
+| `party_boss` | 加碼董事長 | 頒獎典禮的號角開場，馬上變成大魔王曲；浮誇、貪心、有點可笑 |
+
+風格照第〇節（管弦樂、獨奏小提琴、不用合成器）。
+
 ## 四、交件方式
 
 生好之後把檔案丟給我，我來接程式、調音量、處理循環點。Suno 一次出兩版的話兩版都可以給，我先放一版、另一版留著讓你換。
