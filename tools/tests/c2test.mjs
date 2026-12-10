@@ -11,7 +11,7 @@ s = mk('boss', 'office'); s.rand = () => .5; for (const m of R.MINIONS) s.hp[m] 
 // 屬性鎖
 s = mk('boss', 'office'); s.rand = () => .5;
 { while (!s.charging) r = R.enemyTurn(s, 'boss'); ok(r.kind === 'charge' && r.locks && r.locks.length === 3, `蓄力出鎖 ${r.locks}`); const L0 = s.locks.slice(), it = R.intent(s, 'boss'); ok(it.locks.length === 3 && it.lockN === 3, '意圖有鎖'); ok(!R.guarded(s), '總經理不再護衛（v0.48）');
-  const who = t => ['kui', 'kevin', 'mi', 'jie'].find(h => R.ATK_TYPE[h] === t) ; const a = who(L0[0]); r = R.doAttack(s, a, 'boss'); ok(!r.hits[0].guard && r.hits[0].lock === 2, `打得到、也能拆鎖（${a} 用 ${L0[0]}）還剩 ${r.hits[0].lock}`); r = R.doAttack(s, a, 'boss'); ok(s.locks.length === (L0.filter(t => t === L0[0]).length > 1 ? 1 : 2), '同屬性再打不會多拆（除非鎖重複）');
+  const who = t => ['kui', 'kevin', 'mi', 'jie'].find(h => R.ATK_TYPE[h] === t), t0 = L0.find(t => who(t)), a = who(t0); r = R.doAttack(s, a, 'boss'); ok(!r.hits[0].guard && r.hits[0].lock === 2, `打得到、也能拆鎖（${a} 用 ${t0}）還剩 ${r.hits[0].lock}`); r = R.doAttack(s, a, 'boss'); ok(s.locks.length === (L0.filter(t => t === t0).length > 1 ? 1 : 2), '同屬性再打不會多拆（除非鎖重複）');      // 鎖抽到招式才有的屬性（Kevin 的火）就挑普攻打得出來的那一個來拆
   const hp0 = s.hp.kui; r = R.enemyTurn(s, 'boss'); ok(r.kind === 'bossUlt' && r.opened >= 1 && Math.abs(r.pow - (1 - .25 * r.opened)) < 1e-9, `大招威力 ${r.pow}（拆 ${r.opened} 個）`); ok(s.locks === null, '放完鎖清掉'); }
 // 全拆：取消＋理虧
 s = mk('audit', 'office'); s.rand = () => .5;

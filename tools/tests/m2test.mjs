@@ -4,7 +4,7 @@ let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log((c ? 'OK  ' : 'BA
 // 每個人都有 4～5 招、被動、普攻附帶
 for (const id of R.ALL) { const n = R.SKILLS[id].length; if (!(n >= (id === 'vivi' ? 3 : 4) && R.PASSIVE[id] && (id === 'vivi' || R.RIDER[id]))) ok(false, `${id} 招式 ${n}`); }
 ok(new Set(Object.values(R.SKILLS).flat().map(k => k.key)).size === Object.values(R.SKILLS).flat().length, `招式代號不重複，共 ${Object.values(R.SKILLS).flat().length} 招`);
-{ const run = R.newRun(R.mulberry(1), 'jie', 'burn'); ok(run.skills.jie.join() === 'burn,sanitize' && R.unlearned(run).length === 3, `阿傑開局兩招 ${run.skills.jie}，還有 ${R.unlearned(run).length} 招可學`); }
+{ const run = R.newRun(R.mulberry(1), 'jie', 'burn'); ok(run.skills.jie.join() === 'burn,sanitize' && R.unlearned(run).length === 4, `阿傑開局兩招 ${run.skills.jie}，還有 ${R.unlearned(run).length} 招可學`); }
 // 每一招都跑得動（對每種目標各放一次），不丟例外
 for (const team of [['kevin', 'mi', 'jie'], ['yan', 'heilun', 'cha'], ['qiang', 'senpai', 'wu'], ['you', 'fairy', 'zhe'], ['an', 'xu', 'vivi']]) for (const id of ['kui', ...team]) for (const k of R.SKILLS[id]) { s = mk('chief', team); for (const h of R.FRONT) { s.hp[h] = Math.round(R.STAT[h].hp * .5); s.sp[h] = Math.round(R.STAT[h].sp * .5); } s.sp[id] = R.STAT[id].sp;
   try { const tg = k.target === 'foe' ? 'boss' : k.target === 'ally' ? R.allyTargets(s, id, k)[0] : undefined; if (k.target === 'ally' && !tg) continue; r = R.doSkill(s, id, k.key, tg); if (!(r.kind === 'skill' && Number.isFinite(s.sp[id]) && Number.isFinite(s.mo) && Object.values(s.hp).every(Number.isFinite))) ok(false, `${id}.${k.key} 結果怪怪的`); } catch (e) { ok(false, `${id}.${k.key} 丟例外：${e.message}`); } }

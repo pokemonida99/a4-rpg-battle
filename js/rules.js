@@ -145,6 +145,26 @@ SKILLS.fairy.push({ key: 'rally', ic: 'mice', name: '老鼠們，總動員', sp:
 SKILLS.mi.push({ key: 'recall', name: '幫您重新接通', sp: 60, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 40%', desc: '把斷線的同伴接回來：倒下的同伴以四成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .4]] });
 SKILLS.xu.push({ key: 'wakeup', name: '這帖提神的', sp: 45, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 30%', desc: '櫃檯常備的提神藥：倒下的同伴以三成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .3]] });
 SKILLS.vivi.push({ key: 'rehire', name: '誰准你下班的', sp: 300, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 50%', desc: '老闆一句話：倒下的同伴以五成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .5]] });
+// ---------- 內容更新 2：十五位同事各多一招（補每個人缺的戰術位置；只用 runFx 現有的動作）。圖示先借同一個人的舊招式（ic） ----------
+// 缺什麼補什麼：小葵第三種屬性＋自己回血、阿傑自保、Kevin／小米／黑輪／學姊／小蝶／老油條全體技、小燕暈眩、茶茶單體火、阿強斬＋標記、鼠仙女補血、許許中毒、阿哲降攻、小安光屬性削底氣
+const NEW_SKILLS3 = {
+  kui: [{ key: 'tableflip', ic: 'counter', name: '我真的會翻桌', sp: 26, type: 'blunt', target: 'foe', note: '單體攻擊　自己回 400', desc: '忍到極限把桌子掀了：打屬性攻擊，掀完氣消一點，自己回 400 HP。', fx: [['dmg', 1.1], ['heal', 'self', 400]] }],
+  jie: [{ key: 'seenzone', ic: 'sanitize', name: '已讀不回', sp: 32, target: 'self', note: '閃過下一擊　解除異常', desc: '訊息看了就是不回：解除自己身上的異常，到下次行動前閃過一次攻擊。', fx: [['cleanse', 'self'], ['evade', 'self']] }],
+  kevin: [{ key: 'firewall', ic: 'cover', name: '防火牆全開', sp: 26, type: 'fire', target: 'all', note: '敵方全體　自己護盾 600', desc: '防火牆往前推：火屬性燒過所有敵人，自己得到 600 護盾。', fx: [['dmg', .6], ['ward', 'self', 600]] }],
+  mi: [{ key: 'thankyou', ic: 'soothe', name: '感謝您的來電', sp: 42, type: 'holy', target: 'all', note: '敵方全體　全員回復 250', desc: '一句話請所有人掛電話：光屬性打所有敵人，前排全員各回 250 HP。', fx: [['dmg', .6], ['heal', 'party', 250]] }],
+  yan: [{ key: 'uninvite', ic: 'delay', name: '這場你不用來', sp: 38, type: 'slash', target: 'foe', note: '單體攻擊　暈眩', desc: '把對方從與會名單劃掉：斬屬性攻擊，小兵暈眩、跳過下一次行動；打頭目改成多削兩點底氣。', fx: [['dmg', .9], ['stun']] }],
+  heilun: [{ key: 'namecard', ic: 'deal', name: '名片先發一輪', sp: 28, type: 'slash', target: 'all', note: '敵方全體　氣勢多 ＋10', desc: '見人就發名片：斬屬性打所有敵人，順便多賺 10 點氣勢。', fx: [['dmg', .6], ['mo', 10]] }],
+  cha: [{ key: 'gossip', ic: 'rumor', name: '剛出爐的八卦', sp: 26, type: 'fire', target: 'foe', note: '單體攻擊　灼燒兩回合', desc: '這個消息還很燙：火屬性攻擊，目標灼燒兩回合。', fx: [['dmg', 1.0], ['burn', 2]] }],
+  qiang: [{ key: 'unbox', ic: 'box', name: '開箱驗貨', sp: 28, type: 'slash', target: 'foe', note: '單體攻擊　標記', desc: '美工刀一劃當場驗貨：斬屬性攻擊並標記目標，它受到的傷害多三成。', fx: [['dmg', 1.0], ['mark']] }],
+  senpai: [{ key: 'frozen', ic: 'redact', name: '這幾筆先凍結', sp: 30, type: 'ice', target: 'all', note: '敵方全體　攻擊力下降', desc: '有問題的帳全部凍結：冰屬性打所有敵人，每一個下一次行動的傷害減一成五。', fx: [['dmg', .65], ['down', .15]] }],
+  wu: [{ key: 'poppers', ic: 'dance', name: '尾牙拉炮', sp: 34, type: 'fire', target: 'all', note: '敵方全體　灼燒一回合', desc: '拉炮對著台下一起拉：火屬性打所有敵人，每一個都灼燒一回合。', fx: [['dmg', .6], ['burn', 1]] }],
+  you: [{ key: 'passpot', ic: 'slack', name: '這鍋大家分', sp: 30, type: 'blunt', target: 'all', note: '敵方全體　閃過下一擊', desc: '把鍋甩出去就溜：打屬性打所有敵人，自己閃過下一次攻擊。', fx: [['dmg', .7], ['evade', 'self']] }],
+  fairy: [{ key: 'cheese', ic: 'snacks', name: '起司分你一塊', sp: 34, target: 'ally', ally: 'any', note: '回復 900　解除異常', desc: '老鼠們存的起司：一位同伴回 900 HP，並解除異常。', fx: [['heal', 'ally', 900], ['cleanse', 'ally']] }],
+  xu: [{ key: 'bitter', ic: 'prescription', name: '這帖比較苦', sp: 30, type: 'dark', target: 'foe', note: '單體攻擊　中毒三回合', desc: '良藥苦口，但這帖不是良藥：暗屬性攻擊，目標中毒三回合，每回合開始扣血。', fx: [['dmg', .9], ['poison', 3, .3]] }],
+  zhe: [{ key: 'spill', ic: 'errand', name: '啊，咖啡灑了', sp: 22, type: 'dark', target: 'foe', note: '單體攻擊　攻擊力下降', desc: '端咖啡絆了一下：暗屬性攻擊，目標下一次行動的傷害減兩成。', fx: [['dmg', 1.0], ['down', .2]] }],
+  an: [{ key: 'citation', ic: 'cordon', name: '這樣要開單喔', sp: 22, type: 'holy', target: 'foe', note: '單體攻擊　底氣 -2', desc: '違規當場開單：光屬性攻擊，多削一點底氣。', fx: [['dmg', 1.2, { sh: 2 }]] }],
+};
+for (const id in NEW_SKILLS3) SKILLS[id].push(...NEW_SKILLS3[id]);
 export const START2 = { kui: 'deadline', jie: 'sanitize' };      // 主角一開始除了自己挑的那一招，另外會這一招（先有第二種屬性可以用）
 // 普攻附帶效果（每次普通攻擊都有）與被動特質（整場常駐）的說明文字；實際效果在 rider()、passive hooks
 export const RIDER = { kui: '自己得到 180 護盾', jie: '目標下一次行動的傷害減一成', kevin: '自己回復 180 HP', mi: 'HP 最低的同伴回復 180 HP', yan: 'SP 最少的另一位同伴 +6 SP', heilun: '氣勢 +3', cha: 'HP 最低的另一位同伴得到 220 護盾', qiang: '下回合開始時自己回 220 HP',
@@ -171,6 +191,15 @@ export const UNITES = [
   { key: 'u_mc', who: ['wu', 'cha'], name: '主持人不要再加碼', sp: [48, 36], target: 'party', note: '其他人攻擊 +25%　SP +50', desc: '兩個人把場子炒熱：其他同伴接下來三次行動攻擊力 +25%，各回 50 SP，氣勢多 25。', fx: [['up', 'others', 3], ['sp', 'others', 50], ['mo', 25]] },
   { key: 'u_extinguish', who: ['zhe', 'an'], name: '滅火器借我一下', sp: [30, 24], type: 'ice', target: 'foe', note: '兩人各打一下　全員護盾', desc: '阿哲搶過滅火器亂噴、小安拿立牌補一下：兩人各打一下（冰屬性 2 倍），前排全員得到 1000 護盾。', fx: [['dmgBy', 0, 2.0], ['dmgBy', 1, 2.0], ['ward', 'party', 1000]] },
   { key: 'u_rebuild', who: ['jie', 'fairy'], name: '午夜前全部重建', sp: [84, 72], type: 'ice', target: 'all', note: '敵方全體兩下　復活或回復', desc: '阿傑和鼠仙女各打全體一下（冰屬性 1.7 倍）；有同伴倒下就以一半 HP 復活，沒有就替傷最重的回一半。', fx: [['dmgBy', 0, 1.7], ['dmgBy', 1, 1.7], ['reviveOrHeal', .5]] },
+  // 內容更新 2：八組新的，給原本只有一組的人（小燕、黑輪、老油條、阿哲、小安、許許、阿強、小蝶、鼠仙女）。每個人「招式＋合體技」最多八個：人物頁的招式欄只排得下四列
+  { key: 'u_rush', who: ['yan', 'heilun'], name: '客戶說明天要', sp: [44, 34], type: 'dark', target: 'foe', note: '兩人各打一下　氣勢 +20', desc: '黑輪先答應客戶、小燕回頭壓時程：兩人各打一下（暗屬性 2.1 倍），多削兩點底氣，氣勢多 20。', fx: [['dmgBy', 0, 2.1], ['dmgBy', 1, 2.1, { sh: 3 }], ['mo', 20]] },
+  { key: 'u_intern', who: ['you', 'zhe'], name: '這個給實習生做', sp: [26, 36], type: 'fire', target: 'foe', note: '阿哲重擊　灼燒兩回合', desc: '老油條出一張嘴、阿哲埋頭做完：阿哲重擊一個敵人（火屬性 3.3 倍，多削一點底氣），老油條補一下（0.9 倍），目標灼燒兩回合。', fx: [['dmgBy', 1, 3.3, { sh: 2 }], ['dmgBy', 0, .9], ['burn', 2]] },
+  { key: 'u_medkit', who: ['an', 'xu'], name: '急救箱在櫃檯', sp: [30, 54], target: 'party', note: '復活或回復　全員回 800', desc: '小安喊人、許許開急救箱：有同伴倒下就以三成五 HP 復活，沒有就替傷最重的回三成五；前排全員再回 800 HP 並解除異常。', fx: [['reviveOrHeal', .35], ['heal', 'party', 800], ['cleanse', 'party']] },
+  { key: 'u_ship', who: ['qiang', 'heilun'], name: '這批今天要出貨', sp: [30, 40], type: 'blunt', target: 'all', note: '全體兩下　攻擊力下降', desc: '黑輪接的急單、阿強整車推過去：兩人各打全體一下（打屬性 1.6 倍），每個敵人下一次行動的傷害減一成五。', fx: [['dmgBy', 0, 1.6], ['dmgBy', 1, 1.6], ['down', .15]] },
+  { key: 'u_lottery', who: ['wu', 'you'], name: '尾牙抽獎有內定', sp: [40, 30], target: 'party', note: '兩人回三成　氣勢 +30', desc: '大獎剛好都被主持人和老油條抽走：兩人各回三成 HP，其他同伴拿參加獎各回 30 SP，氣勢多 30。', fx: [['healPct', 0, .3], ['healPct', 1, .3], ['sp', 'others', 30], ['mo', 30]] },
+  { key: 'u_room', who: ['yan', 'zhe'], name: '會議室幫你訂了', sp: [46, 32], type: 'ice', target: 'foe', note: '兩人各打一下　暈眩', desc: '阿哲訂好會議室、小燕把人請進去：兩人各打一下（冰屬性 2 倍），小兵暈眩、跳過下一次行動；打頭目改成多削兩點底氣。', fx: [['dmgBy', 0, 2.0], ['dmgBy', 1, 2.0, { sh: 3 }], ['stun']] },
+  { key: 'u_squat', who: ['qiang', 'an'], name: '搬重物先蹲下', sp: [30, 28], target: 'party', note: '全員護盾 900　阿強吸引', desc: '小安喊口令、阿強照姿勢扛起來：前排全員各得 900 護盾並解除異常，阿強得到 2200 護盾，敵人的單體攻擊改打他。', fx: [['ward', 'party', 900], ['cleanse', 'party'], ['wardTo', 0, 2200], ['tauntBy', 0]] },
+  { key: 'u_ball', who: ['wu', 'fairy'], name: '舞會到十二點', sp: [44, 58], target: 'party', note: '全員回 800　再生　SP +30', desc: '小蝶帶舞、鼠仙女施魔法：前排全員回 800 HP、回 30 SP，接下來三回合每回合再回 300 HP。', fx: [['heal', 'party', 800], ['regen', 'party', 300, 3], ['sp', 'party', 30]] },
 ];
 // ---------- 戰鬥 2.0：屬性與弱點 ----------
 // 六種屬性。每個人的普攻、每個攻擊招式、每個攻擊奧義各有一個屬性；每種敵人有兩個弱點（KINDS 的 weak、頭目的 weak）。
@@ -910,7 +939,7 @@ export function joinRandom(run) { const p = ALL.filter(id => !run.roster.include
 // 後排（v0.32）：上場＝前排最多四人＋後排一人。後排不會被打，也不能自己攻擊（合體技例外：站後排照樣能一起放、照樣出手）。
 // Vivi 只能站後排，而且只有應援和奧義（老闆不做那麼多事）；鼠仙女、小蝶、茶茶可以站前排或後排，站後排時只能應援、用 BACK_SKILLS 裡的輔助招式、道具、奧義。
 // run.back＝玩家指定站後排的人；沒指定而名冊裡有 Vivi，就是 Vivi
-export const BACKERS = ['vivi', 'fairy', 'wu', 'cha'], BACK_SKILLS = { vivi: ['rehire'], fairy: ['mice', 'wand', 'snacks', 'rally'], wu: ['encore', 'dance', 'cooldown'], cha: ['push', 'cheer'] };
+export const BACKERS = ['vivi', 'fairy', 'wu', 'cha'], BACK_SKILLS = { vivi: ['rehire'], fairy: ['mice', 'wand', 'snacks', 'rally', 'cheese'], wu: ['encore', 'dance', 'cooldown'], cha: ['push', 'cheer'] };
 export const backOf = run => run.back && BACKERS.includes(run.back) && run.roster.includes(run.back) ? run.back : run.roster.includes('vivi') ? 'vivi' : null;
 export function setBack(run, id) { if (id == null) { run.back = null; return true; } if (!BACKERS.includes(id) || !run.roster.includes(id) || id === run.starter) return false; run.back = id; return true; }
 // 上場的人：名冊前四個（至少要有一個不是 Vivi 的人）
