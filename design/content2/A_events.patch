@@ -1,0 +1,292 @@
+--- /Users/hermes/Public/0720/a4-rpg-battle/js/rules.js	2026-12-10 20:06:31
++++ agentA/js/rules.js	2026-12-10 20:11:42
+@@ -637,6 +637,133 @@
+     { label: '露臉十分鐘', icon: 'rest', kind: 'heal', lines: ['報帳額度 －35', '全員 HP ＋25%', '全員 SP ＋25%'], ok: run => run.coin >= 35, go: run => { run.coin -= 35; hpAll(run, 0.25); spAll(run, 0.25); return '喝了一杯就走，沒有人發現'; } },
+     { label: '派貼圖代表出席', icon: 'it_notice', kind: 'item', lines: ['全員 SP －20%', '散會通知 ＋1', '下一場開場氣勢 ＋10'], go: run => { spAll(run, -0.2); giveItem(run, 'notice'); nextUp(run, { mo: (run.next && run.next.mo || 0) + 10 }); return '貼圖傳了十二張，群組安靜了'; } }] },
+ });
++// 事件第三批（內容擴充 2）：三十個，key 一律 c2_ 開頭（會存進存檔，定了就不要改）。通用 10、四張地圖各 5；其中兩個是招募事件。
++// 這一批有三個選項的事件；lines 的寫法固定（tools/tests/c2events.mjs 會照 lines 對實際變化），機率選項用「一半機會：」「五成：」開頭。
++// nextAdd：下一場加成用「加上去」的（已經買了加簽也不會被蓋掉），欄位順序跟 loadRun 讀回來的一樣
++const nextAdd = (run, o) => { const n = run.next || {}, mo = (n.mo || 0) + (o.mo || 0), down = Math.round(((n.down || 0) + (o.down || 0)) * 100) / 100;
++  run.next = { foeHp: Math.round((n.foeHp || 1) * (o.foeHp || 1) * 1000) / 1000, ward: (n.ward || 0) + (o.ward || 0), ...(mo ? { mo } : {}), ...(down ? { down } : {}), ...(n.sign ? { sign: n.sign } : {}) }; };
++const heroHp = (run, k) => { const id = run.starter || run.roster[0]; run.hp[id] = Math.max(1, run.hp[id] - Math.round(STAT[id].hp * k)); };
++const canTrain = run => run.roster.some(id => (run.skills[id] || []).some(k => !isPlus(run, id, k)));      // 不動亂數（offerTrain 會洗牌）
++const canUp = (run, tier) => Object.keys(UPGRADES).some(k => upOk(run, k) && UPGRADES[k].tier === tier);
++const trainMsg = run => { const t = randomTrain(run); return t ? `${NAME[t[0]]}的「${SKILLS[t[0]].find(q => q.key === t[1]).name}」升級成＋` : '沒有招式可以升級了'; };
++const upMsg = (run, tier) => { const k = upPick(run, tier); if (!k) return null; applyUpgrade(run, k); return UPGRADES[k].name; };
++const give2 = (run, pool) => pickN(run, pool, 2).map(k => giveItem(run, k)).join('和');
++const canJoin = run => run.roster.length < rosterMax(run) && ALL.some(id => !run.roster.includes(id));
++Object.assign(EVENTS, {
++  // ── 通用 ──
++  c2_receipt: { name: '發票對獎', text: '抽屜深處翻出一疊忘了報的發票，其中幾張今天剛好開獎。', opts: [
++    { label: '乖乖拿去報帳', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋40'], go: run => { run.coin += 40; return '會計翻了三次白眼，錢還是下來了'; } },
++    { label: '先對獎再說', icon: 'up_dice', kind: 'item', lines: ['一半機會：報帳額度 ＋90', '一半機會：什麼都沒有'], go: run => { if (run.rand() < .5) { run.coin += 90; return '中了。中獎的發票其實不能再拿去報帳，不過現在誰在乎'; } return '一張都沒中，而且報帳期限剛好是昨天'; } }] },
++  c2_fridge: { name: '冰箱大掃除', text: '公用冰箱貼出公告：週五下班前，沒寫名字的一律丟掉。最裡面有三盒看不出年份的東西。', opts: [
++    { label: '捲起袖子清', icon: 'it_coolpatch', kind: 'item', lines: ['全員 HP －10%', '退熱貼 ＋2'], go: run => { hpAll(run, -.1); giveItem(run, 'coolpatch', 2); return '最底下冰著兩片退熱貼，沒寫名字，現在是你的了'; } },
++    { label: '只救自己的飲料', icon: 'up_drinks', kind: 'item', lines: ['珍珠奶茶 ＋1'], go: run => { giveItem(run, 'tea'); return '趕在公告生效前，把自己那杯搶救出來'; } }] },
++  c2_reorg: { name: '組織調整說明會', text: '公司宣布組織調整，簡報第一頁寫著「本次調整不影響任何人」。會議一共排了兩小時。', opts: [
++    { label: '坐前排問到底', icon: 'up_notebook', kind: 'buff', lines: ['全員 SP －30%', '隨機一個進階強化'], ok: run => canUp(run, 2), go: run => { spAll(run, -.3); const u = upMsg(run, 2); return u ? `問到第三題，台上終於鬆口給了「${u}」` : '問了三題，得到三個「會後再說」'; } },
++    { label: '坐後排補報帳單', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋30'], go: run => { run.coin += 30; return '兩小時剛好把三個月的報帳單補完'; } },
++    { label: '那天剛好請假', icon: 'up_leave', kind: 'heal', lines: ['全員 HP ＋25%'], go: run => { hpAll(run, .25); return '隔天看會議紀錄，只有一行：「詳見簡報」'; } }] },
++  c2_vending: { name: '販賣機吃錢', text: '茶水間的販賣機又吃錢了。上面那張「故障」的紙條已經泛黃。', opts: [
++    { label: '用力拍它', icon: 'it_tonic', kind: 'item', lines: ['主角 HP －15%', '提神飲料 ＋1'], go: run => { heroHp(run, .15); giveItem(run, 'tonic'); return '手掌紅了一片。掉下來的不是按的那一罐，不過也能喝'; } },
++    { label: '再投一次', icon: 'it_bag', kind: 'item', lines: ['報帳額度 －25', '隨機兩件戰術道具'], ok: run => run.coin >= 25, go: run => { run.coin -= 25; return `它吐出${give2(run, ITEM_COMMON)}。販賣機為什麼賣這個，沒人知道`; } },
++    { label: '填報修單', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋25%'], go: run => { spAll(run, .25); return '報修單編號是 0001。原來從來沒有人報修過'; } }] },
++  c2_phishing: { name: '中獎通知信', text: '信箱跳出一封「恭喜您抽中福委會禮品」，寄件人的公司名稱拼錯一個字母。資訊部上週才說要辦釣魚信演練。', opts: [
++    { label: '點開連結', icon: 'gift', kind: 'item', lines: ['一半機會：隨機兩件稀有道具', '一半機會：全員 SP －25%'], go: run => { if (run.rand() < .5) return `居然是真的，福委會只是打錯字。領到${give2(run, ITEM_RARE)}`; spAll(run, -.25); return '是演練。被請去上了兩小時的資安課'; } },
++    { label: '轉寄給資訊部', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋25'], go: run => { run.coin += 25; return '資訊部發了檢舉獎金，還把你寫進月報的「資安楷模」'; } }] },
++  c2_supplies: { name: '文具請領單', text: '總務規定領文具要填三聯單，而且一次只能領一種用途。櫃子裡的東西倒是很齊全。', opts: [
++    { label: '領「裝訂用品」', icon: 'it_stapler', kind: 'item', lines: ['訂書機 ＋1', '美工刀 ＋1'], go: run => { giveItem(run, 'stapler'); giveItem(run, 'knife'); return '用途欄寫「裝訂」。總務看了你一眼，還是蓋了章'; } },
++    { label: '領「包裝用品」', icon: 'it_tape', kind: 'item', lines: ['泡棉膠帶 ＋1', 'OK 繃 ＋1'], go: run => { giveItem(run, 'tape'); giveItem(run, 'bandage'); return '用途欄寫「包裝」。OK 繃算不算包裝，總務想了一下也蓋了'; } },
++    { label: '這次先不領', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋35'], go: run => { run.coin += 35; return '沒領的額度可以折現。這大概是全公司最合理的一條規定'; } }] },
++  c2_update: { name: '系統更新', text: '電腦跳出強制更新，進度條停在 99% 已經二十分鐘。畫面上寫著「請勿關閉電源」。', opts: [
++    { label: '長按電源鍵', icon: 'up_dice', kind: 'buff', lines: ['一半機會：隨機一招升級成＋', '一半機會：全員 SP －25%'], ok: canTrain, go: run => { if (run.rand() < .5) return `重開之後反而變快了。${trainMsg(run)}`; spAll(run, -.25); return '重開之後，那份還沒存檔的報告不見了'; } },
++    { label: '等它跑完', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋35%'], go: run => { spAll(run, .35); return '又等了四十分鐘。這段時間什麼都不能做，反而很放鬆'; } }] },
++  c2_selfreview: { name: '年度自評表', text: '人資發下年度自評表，第一題是「請用三百字描述你今年最大的貢獻」。截止時間是今天下班前。', opts: [
++    { label: '認真回想一遍', icon: 'up_learn', kind: 'buff', lines: ['全員 SP －20%', '隨機一招升級成＋'], ok: canTrain, go: run => { spAll(run, -.2); return `寫著寫著就開竅了。${trainMsg(run)}`; } },
++    { label: '把去年的改年份', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋25'], go: run => { run.coin += 25; return '五分鐘交卷。準時繳交有獎勵金，全公司只有三個人領到'; } },
++    { label: '寫滿三百字感謝', icon: 'up_applause', kind: 'buff', lines: ['全員 SP －10%', '每場開場氣勢 ＋8'], go: run => { spAll(run, -.1); run.moStart += 8; return '一口氣感謝了十四個人，連樓下警衛都寫進去了'; } }] },
++  c2_leftbox: { name: '自由取用', text: '離職同事的桌上留了一個紙箱，上面寫著「自由取用」。他那張人體工學椅也還在。', opts: [
++    { label: '翻紙箱', icon: 'it_bag', kind: 'item', lines: ['全員 SP －10%', '隨機一件稀有道具'], go: run => { spAll(run, -.1); return `翻到箱底，在一疊過期的名片下面找到${giveItem(run, pickN(run, ITEM_RARE, 1)[0])}`; } },
++    { label: '把椅子推回座位', icon: 'up_chair', kind: 'buff', lines: ['全員 HP －12%', '受到的傷害 －5%'], go: run => { hpAll(run, -.12); run.def *= .95; return '推過半層樓，輪子卡了兩次。坐下去那一刻覺得都值得'; } }] },
++  c2_rec_stairs: { name: '樓梯間的電話', recruit: true, text: '樓梯間有人壓低聲音講電話，聽起來是在跟別家公司約面試。他一回頭，剛好跟你對上眼。', opts: [
++    { label: '問他要不要來', icon: 'recruit', kind: 'buff', lines: ['一位同事加入（隨機）', '報帳額度 －30'], ok: run => canJoin(run) && run.coin >= 30, go: run => { const id = joinRandom(run); if (!id) return '名冊已經滿了'; run.coin -= 30; return `請了一杯飲料壓驚，${NAME[id]}決定先不看外面的機會了`; } },
++    { label: '假裝沒聽到', icon: 'it_earplug', kind: 'item', lines: ['降噪耳塞 ＋1'], go: run => { giveItem(run, 'earplug'); return '他鬆了一口氣，塞給你一副耳塞，說這樣比較像真的沒聽到'; } },
++    { label: '順便幫他看履歷', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －15%', '報帳額度 ＋35'], go: run => { spAll(run, -.15); run.coin += 35; return '改了四十分鐘。他堅持要付顧問費'; } }] },
++  // ── 一般行程：辦公大樓 ──
++  c2_of_aircon: { name: '空調準時關', map: 'office', text: '大樓的中央空調六點整準時關閉，申請延長要三位主管簽名。現在是六點零一分。', opts: [
++    { label: '開窗硬撐', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －10%', '全員攻擊力 ＋4%'], go: run => { hpAll(run, -.1); run.atk *= 1.04; return '襯衫黏在背上，每個人打字都變得很用力'; } },
++    { label: '付費延長空調', icon: 'bo_hp', kind: 'heal', lines: ['報帳額度 －25', '全員 HP ＋30%', '全員 SP ＋30%'], ok: run => run.coin >= 25, go: run => { run.coin -= 25; hpAll(run, .3); spAll(run, .3); return '管理室說延長費可以刷額度。冷氣回來的那一刻有人鼓掌'; } }] },
++  c2_of_seats: { name: '座位大風吹', map: 'office', text: '辦公室重新排座位，靠窗的位子抽籤決定。籤筒是行政用喜餅盒做的。', opts: [
++    { label: '伸手抽一支', icon: 'up_dice', kind: 'heal', lines: ['全員 SP －10%', '一半機會：全員 HP ＋40%', '一半機會：受到的傷害 －5%'], go: run => { spAll(run, -.1); if (run.rand() < .5) { hpAll(run, .4); return '抽到靠窗。搬完東西，下午的太陽曬得剛剛好'; } run.def *= .95; return '抽到主管正前方。坐了一個禮拜，現在被盯著也不會抖了'; } },
++    { label: '花額度跟人換', icon: 'up_morale', kind: 'buff', lines: ['報帳額度 －20', '每場開場氣勢 ＋10'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; run.moStart += 10; return '換到茶水間旁邊。咖啡走三步就到，心情好很多'; } },
++    { label: '坐原位就好', icon: 'rest', kind: 'rest', lines: ['全員 SP ＋25%'], go: run => { spAll(run, .25); return '大家搬了一下午，只有你們準時把事情做完'; } }] },
++  c2_of_bossout: { name: '主管都不在', map: 'office', text: '主管們全部去外面開策略會議，整層樓突然安靜下來。有人小聲放起了音樂。', opts: [
++    { label: '把積的事清掉', icon: 'up_weakpoint', kind: 'buff', lines: ['全員 SP －20%', '下一場：敵人 HP －12%'], go: run => { spAll(run, -.2); nextAdd(run, { foeHp: .88 }); return '沒人打斷，一個下午做完三天的量，下一件事也先起了頭'; } },
++    { label: '坐坐看主管的椅子', icon: 'up_chair', kind: 'buff', lines: ['每場開場氣勢 ＋8'], go: run => { run.moStart += 8; return '椅背會自己往後倒，還有腰靠。原來從這個高度看出去是這樣'; } },
++    { label: '準時下班', icon: 'up_leave', kind: 'heal', lines: ['全員 HP ＋25%', '全員 SP ＋15%'], go: run => { hpAll(run, .25); spAll(run, .15); return '五點半走出大樓，天還是亮的，有點不習慣'; } }] },
++  c2_of_signoff: { name: '電子簽核上線', map: 'office', text: '公司導入電子簽核，說可以省下一半的時間。公告最後一行補充：紙本流程照舊，兩邊都要跑。', opts: [
++    { label: '去上教育訓練', icon: 'up_cosign', kind: 'buff', lines: ['全員 SP －35%', '隨機一個核心強化'], ok: run => canUp(run, 3), go: run => { spAll(run, -.35); const u = upMsg(run, 3); return u ? `系統示範到一半當機。隔壁傳來紙條：「${u}」` : '系統示範到一半當機，提早下課'; } },
++    { label: '先跑紙本', icon: 'up_coin', kind: 'buff', lines: ['全員 HP －8%', '報帳額度 ＋40'], go: run => { hpAll(run, -.08); run.coin += 40; return '抱著卷宗跑了四個樓層，章蓋齊了，款項也跟著下來'; } }] },
++  c2_of_guard: { name: '警衛大哥', map: 'office', text: '一樓的警衛大哥什麼都知道：誰幾點走、誰的包裹最多、哪位主管今天臉色不好。', opts: [
++    { label: '請他喝奶茶', icon: 'up_dossier', kind: 'buff', lines: ['珍珠奶茶 －1', '下一場：敵方攻擊 －20%'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; nextAdd(run, { down: .2 }); return '他邊喝邊講，連對方今天幾點會開始不耐煩都說了'; } },
++    { label: '幫他顧櫃台', icon: 'it_poncho', kind: 'item', lines: ['全員 SP －10%', '輕便雨衣 ＋1'], go: run => { spAll(run, -.1); giveItem(run, 'poncho'); return '代收了十一件包裹。他從失物招領箱挑了一件雨衣送你'; } }] },
++  // ── 台灣篇 ──
++  c2_tw_arcade: { name: '騎樓躲雨', map: 'taiwan', text: '風雨越來越大，整排機車都擠在騎樓下。賣雨衣的阿伯推著車經過，今天每件貴二十。', opts: [
++    { label: '買一件', icon: 'it_poncho', kind: 'item', lines: ['報帳額度 －20', '輕便雨衣 ＋1'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; giveItem(run, 'poncho'); return '阿伯說颱風天不二價。收據品名寫「防災用品」，應該報得過'; } },
++    { label: '直接衝', icon: 'up_morale', kind: 'buff', lines: ['全員 HP －12%', '下一場：氣勢 ＋25'], go: run => { hpAll(run, -.12); nextAdd(run, { mo: 25 }); return '到公司全身濕透，打卡機顯示遲到一分鐘。火氣整個上來了'; } },
++    { label: '等雨小一點', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋30%'], go: run => { spAll(run, .3); return '雨沒有變小，不過主管也還困在路上'; } }] },
++  c2_tw_poe: { name: '擲筊問案子', map: 'taiwan', text: '路過土地公廟，同事說案子卡這麼久，不如問一下。筊杯就放在供桌上。', opts: [
++    { label: '擲筊', icon: 'up_dice', kind: 'buff', lines: ['五成：隨機一招升級成＋', '兩成五：每場開場氣勢 ＋6', '兩成五：全員 SP －15%'], ok: canTrain, go: run => { const r = run.rand(); if (r < .5) return `聖筊。神明說可以，${trainMsg(run)}`; if (r < .75) { run.moStart += 6; return '笑筊。神明笑而不答，大家也跟著笑了'; } spAll(run, -.15); return '陰筊。連擲三次都一樣，神明的意思很清楚'; } },
++    { label: '添香油錢', icon: 'bo_def', kind: 'buff', lines: ['報帳額度 －20', '下一場：前排護盾 ＋800'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; nextAdd(run, { ward: 800 }); return '收據抬頭開公司，品名寫「公關費」。有拜有保庇'; } },
++    { label: '拜一下就走', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋15%'], go: run => { hpAll(run, .15); return '雙手合十，心裡默念：希望今天不要再改了'; } }] },
++  c2_tw_rooftop: { name: '頂樓加蓋漏水', map: 'taiwan', text: '頂樓加蓋的會議室開始漏水，水桶已經用到第四個。主管說會議照開。', opts: [
++    { label: '拿膠帶補屋頂', icon: 'bo_def', kind: 'buff', lines: ['泡棉膠帶 －1', '受到的傷害 －5%'], ok: run => run.items.tape >= 1, go: run => { run.items.tape -= 1; run.def *= .95; return '踩著辦公椅貼完。補過這種屋頂，之後沒什麼擋不住的'; } },
++    { label: '負責倒水桶', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －15%', '報帳額度 ＋35'], go: run => { spAll(run, -.15); run.coin += 35; return '來回倒了十幾趟。總務說這算修繕支援，可以請款'; } },
++    { label: '提議改到樓下', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋20%'], go: run => { hpAll(run, .2); return '樓下是鐵皮屋簷，雨聲大到沒人聽得見簡報。會議提早結束'; } }] },
++  c2_tw_ringtoss: { name: '夜市套圈圈', map: 'taiwan', text: '加班完路過夜市，同事在套圈圈的攤子前停了下來，說這也是一種專案管理。', opts: [
++    { label: '瞄準最後一排', icon: 'gift', kind: 'item', lines: ['報帳額度 －15', '一半機會：隨機兩件稀有道具', '一半機會：珍珠奶茶 ＋1'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; if (run.rand() < .5) return `最後一圈套中了，老闆臉都綠了：${give2(run, ITEM_RARE)}`; giveItem(run, 'tea'); return '十個圈全部落空。老闆送了一杯奶茶，說下次再來'; } },
++    { label: '套前排的就好', icon: 'it_bag', kind: 'item', lines: ['報帳額度 －15', '隨機兩件戰術道具'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; return `目標明確、範圍可控：${give2(run, ITEM_COMMON)}。這才叫專案管理`; } },
++    { label: '看別人套', icon: 'rest', kind: 'heal', lines: ['全員 HP ＋15%', '全員 SP ＋15%'], go: run => { hpAll(run, .15); spAll(run, .15); return '站在旁邊吃完一份地瓜球。看別人落空也挺療癒的'; } }] },
++  c2_tw_window: { name: '颱風天貼窗戶', map: 'taiwan', text: '颱風要來了，總務發下膠帶，交代每扇窗都要貼米字。貼到一半，有人說這樣其實沒用。', opts: [
++    { label: '還是貼完', icon: 'up_partition', kind: 'buff', lines: ['全員 SP －15%', '下一場：前排護盾 ＋600'], go: run => { spAll(run, -.15); nextAdd(run, { ward: 600 }); return '有沒有用不知道，至少看起來很有準備'; } },
++    { label: '膠帶收進口袋', icon: 'it_tape', kind: 'item', lines: ['泡棉膠帶 ＋1'], go: run => { giveItem(run, 'tape'); return '反正沒用。膠帶倒是好膠帶'; } },
++    { label: '去搬沙包', icon: 'bo_def', kind: 'buff', lines: ['全員 HP －12%', '受到的傷害 －4%'], go: run => { hpAll(run, -.12); run.def *= .96; return '搬了二十包堵在門口。腰很痠，但人變得很耐撞'; } }] },
++  // ── 地獄分公司 ──
++  c2_hl_rec_temp: { name: '暫時支援第三年', map: 'hell', recruit: true, text: '地下四樓有位同事，識別證上的「暫時支援」已經褪色。他問你們那邊還有沒有位子。', opts: [
++    { label: '幫他辦調動', icon: 'recruit', kind: 'buff', lines: ['一位同事加入（隨機）', '全員 SP －15%'], ok: canJoin, go: run => { const id = joinRandom(run); if (!id) return '名冊已經滿了'; spAll(run, -.15); return `調動單九張，每張都要蓋章。${NAME[id]}總算不用再暫時支援`; } },
++    { label: '聽他講這層的事', icon: 'up_dossier', kind: 'buff', lines: ['下一場：敵方攻擊 －15%'], go: run => { nextAdd(run, { down: .15 }); return '待了三年，這層樓誰會在幾點發火，他比誰都清楚'; } }] },
++  c2_hl_reject: { name: '第七次退件', map: 'hell', text: '離職申請第七次被退件，這次的理由是「字跡過於堅定」。', opts: [
++    { label: '重寫一份', icon: 'up_learn', kind: 'buff', lines: ['全員 SP －20%', '隨機一招升級成＋'], ok: canTrain, go: run => { spAll(run, -.2); return `寫到第八遍手都熟了。${trainMsg(run)}`; } },
++    { label: '拿退件單去集點', icon: 'gift', kind: 'item', lines: ['隨機一件稀有道具'], go: run => `集滿七張退件單可以換贈品。換到${giveItem(run, pickN(run, ITEM_RARE, 1)[0])}` },
++    { label: '當場撕掉', icon: 'up_tempo', kind: 'buff', lines: ['下一場：氣勢 ＋25'], go: run => { nextAdd(run, { mo: 25 }); return '撕得很小聲，但是很過癮'; } }] },
++  c2_hl_elevator: { name: '只往下的電梯', map: 'hell', text: '這部電梯的按鈕只有往下。裡面貼著公告：「往上請走樓梯。樓梯維修中。」', opts: [
++    { label: '硬走樓梯', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －15%', '全員攻擊力 ＋5%'], go: run => { hpAll(run, -.15); run.atk *= 1.05; return '樓梯少了幾階，剩下的用跳的。跳上來的人脾氣都不太好'; } },
++    { label: '搭電梯休息', icon: 'clock', kind: 'rest', lines: ['報帳額度 －15', '全員 SP ＋50%'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; spAll(run, .5); return '電梯很舒服，還有背景音樂。收費標準貼在角落，字很小'; } }] },
++  c2_hl_mealticket: { name: '加班費改發餐券', map: 'hell', text: '地下分公司不發加班費，改發餐券。餐券只能在地下七樓的員工餐廳用，餐廳只開到五點。', opts: [
++    { label: '五點前衝下去', icon: 'up_bento', kind: 'item', lines: ['全員 HP －10%', '雞排便當 ＋1', '珍珠奶茶 ＋1'], go: run => { hpAll(run, -.1); giveItem(run, 'bento'); giveItem(run, 'tea'); return '四點五十八分衝到櫃台，阿姨已經在收了，還是包了一份'; } },
++    { label: '拿去跟同事換', icon: 'it_bag', kind: 'item', lines: ['隨機兩件戰術道具'], go: run => `跟同事換到${give2(run, ITEM_COMMON)}。餐券對方也用不掉` },
++    { label: '折現', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋40'], go: run => { run.coin += 40; return '會計說折現要扣手續費、行政費和折現費。居然還有剩'; } }] },
++  c2_hl_barter: { name: '一物換一物', map: 'hell', text: '地下總務不收額度，只收東西。櫃台的牌子寫著：「一物換一物，換了不退。」', opts: [
++    { label: '拿強化去換', icon: 'up_recycle', kind: 'buff', lines: ['失去一個隨機強化', '隨機一個核心強化'], ok: run => run.picks.some(k => LOSABLE.includes(k)) && canUp(run, 3), go: run => { const lost = loseRelic(run), u = upMsg(run, 3); return `「${lost ? UPGRADES[lost].name : '舊東西'}」換成「${u || '一張收據'}」。總務說這叫資產活化`; } },
++    { label: '拿便當去換', icon: 'it_bag', kind: 'item', lines: ['雞排便當 －1', '隨機兩件稀有道具'], ok: run => run.items.bento >= 1, go: run => { run.items.bento -= 1; return `總務聞了一下便當，很乾脆地推出${give2(run, ITEM_RARE)}`; } },
++    { label: '看看就好', icon: 'rest', kind: 'rest', lines: ['全員 SP ＋20%'], go: run => { spAll(run, .2); return '逛了一圈，什麼都沒換。光是不用填單就覺得輕鬆'; } }] },
++  // ── 鏡像內戰 ──
++  c2_mr_clockin: { name: '分身幫你打卡', map: 'mirror', text: '你的數位分身每天八點五十九分準時打卡，比你早十一分鐘。人資來信，建議你「向它看齊」。', opts: [
++    { label: '比它更早到', icon: 'bo_atk', kind: 'buff', lines: ['全員 SP －25%', '全員攻擊力 ＋4%'], go: run => { spAll(run, -.25); run.atk *= 1.04; return '八點五十八分打卡。贏了一分鐘，代價是少睡一小時'; } },
++    { label: '讓它繼續代打', icon: 'up_nap', kind: 'rest', lines: ['報帳額度 －15', '全員 SP ＋40%'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; spAll(run, .4); return '每天多睡十一分鐘。分身的電費算你的，不過值得'; } }] },
++  c2_mr_meeting: { name: '分身代開會', map: 'mirror', text: '會議邀請上寫著「本人或分身擇一出席即可」。你的分身已經先按了接受。', opts: [
++    { label: '跟去旁聽', icon: 'up_dossier', kind: 'buff', lines: ['全員 SP －15%', '下一場：敵方攻擊 －15%'], go: run => { spAll(run, -.15); nextAdd(run, { down: .15 }); return '坐在自己的分身後面聽了一小時，它的習慣動作全記下來了'; } },
++    { label: '讓分身去', icon: 'up_nap', kind: 'heal', lines: ['全員 HP ＋20%', '全員 SP ＋20%'], go: run => { hpAll(run, .2); spAll(run, .2); return '分身開會，本人補眠。它寫的會議紀錄比你自己寫的還清楚'; } }] },
++  c2_mr_review: { name: '分身考績甲等', map: 'mirror', text: '考績出來了。你的分身拿甲等，評語是「配合度高，從不請假」；你拿乙等。', opts: [
++    { label: '去申訴', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －20%', '報帳額度 ＋45'], go: run => { spAll(run, -.2); run.coin += 45; return '附了十二頁佐證去申訴。考績沒改，倒是補發了一筆獎金'; } },
++    { label: '偷看它的工作紀錄', icon: 'up_learn', kind: 'buff', lines: ['全員 HP －12%', '隨機一招升級成＋'], ok: canTrain, go: run => { hpAll(run, -.12); return `原來它只是比較仔細。${trainMsg(run)}`; } },
++    { label: '算了，它也是我', icon: 'up_morale', kind: 'buff', lines: ['每場開場氣勢 ＋8'], go: run => { run.moStart += 8; return '這樣想的話，等於自己也拿了甲等'; } }] },
++  c2_mr_backup: { name: '分身備份日', map: 'mirror', text: '資訊部通知：今天是分身備份日，本人必須在場，保持不動四十分鐘。', opts: [
++    { label: '偷改分身設定', icon: 'up_weakpoint', kind: 'buff', lines: ['全員 SP －20%', '下一場：敵人 HP －15%'], go: run => { spAll(run, -.2); nextAdd(run, { foeHp: .85 }); return '趁備份的時候，把它的「積極度」往下調了兩格'; } },
++    { label: '順便備份自己', icon: 'it_usb', kind: 'item', lines: ['報帳額度 －40', '救援隨身碟 ＋1'], ok: run => run.coin >= 40, go: run => { run.coin -= 40; giveItem(run, 'usb'); return '隨身碟要自費。裡面存了一份還沒被改過的自己'; } },
++    { label: '乖乖坐好', icon: 'clock', kind: 'heal', lines: ['全員 HP ＋30%'], go: run => { hpAll(run, .3); return '四十分鐘不能動也不能回訊息，難得可以理直氣壯地發呆'; } }] },
++  c2_mr_hallway: { name: '走廊上的自己', map: 'mirror', text: '走廊上迎面走來你自己。兩邊同時說了不好意思，又同時往同一邊讓。', opts: [
++    { label: '搶先報出暗號', icon: 'up_dice', kind: 'buff', lines: ['一半機會：全員攻擊力 ＋6%', '一半機會：全員 SP －20%'], go: run => { if (run.rand() < .5) { run.atk *= 1.06; return '說出一件只有本人才知道的事，它愣住了。贏的感覺真好'; } spAll(run, -.2); return '它也知道。兩邊對了半小時的答案，沒有結果'; } },
++    { label: '請它喝咖啡', icon: 'up_dossier', kind: 'buff', lines: ['黑咖啡 －1', '下一場：氣勢 ＋20', '下一場：前排護盾 ＋500'], ok: run => run.items.coffee >= 1, go: run => { run.items.coffee -= 1; nextAdd(run, { mo: 20, ward: 500 }); return '它喝咖啡的口味跟你一樣。聊開了，分身的班表也到手了'; } },
++    { label: '低頭快步通過', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋15%'], go: run => { hpAll(run, .15); return '沒有眼神接觸，就不算遇到'; } }] },
++});
+ export const eventOk = (run, key, i) => { const o = EVENTS[key] && EVENTS[key].opts[i]; return !!o && (!o.ok || o.ok(run)); };
+ export function applyEvent(run, key, i) { return eventOk(run, key, i) ? EVENTS[key].opts[i].go(run) : null; }
+ export function redo(s, e) { if (!Array.isArray(e)) return null; const [k, id, a, b] = e; if (!HEROES.includes(id) || !alive(s, id)) return null; const foe = t => typeof t === 'string' && SLOTS_ALL().includes(t) && alive(s, t);
+--- /Users/hermes/Public/0720/a4-rpg-battle/tools/tests/c2events.mjs	1970-01-01 08:00:00
++++ agentA/tools/tests/c2events.mjs	2026-12-10 20:11:42
+@@ -0,0 +1,136 @@
++// 內容擴充 2 的事件（key 是 c2_ 開頭）：每個選項在幾種不同狀態的 run 上跑一遍。
++// 檢查：eventOk／applyEvent 不丟例外、回傳字串；HP／SP 在範圍內、道具與額度不為負；存檔再讀回來一模一樣；
++// lines 寫的每一個數字（額度、道具、HP、SP、攻擊、減傷、氣勢、下一場加成、強化、升級、加入）都跟實際變化對得上，沒寫的不會偷偷變。
++import * as R from '../../js/rules.js';
++import { existsSync } from 'node:fs';
++import { fileURLToPath } from 'node:url';
++let bad = 0, checks = 0; const ok = (c, m) => { checks++; if (!c) { bad++; if (bad <= 40) console.log('✗ ' + m); } };
++const E = R.EVENTS, keys = Object.keys(E).filter(k => k.startsWith('c2_')), MAPS4 = ['office', 'taiwan', 'hell', 'mirror'];
++
++// ---------- 一、結構 ----------
++ok(keys.length === 30, `c2_ 事件要 30 個，現在 ${keys.length}`);
++ok(keys.filter(k => !E[k].map).length === 10, '通用 10 個'); for (const m of MAPS4) ok(keys.filter(k => E[k].map === m).length === 5, `${m} 專屬 5 個`);
++ok(keys.filter(k => E[k].recruit).length === 2, '招募事件 2 個');
++{ const names = Object.values(E).map(e => e.name), dup = keys.filter(k => names.filter(n => n === E[k].name).length > 1 && !['影印機卡紙'].includes(E[k].name)); ok(!dup.length, '事件名稱跟別的事件重複：' + dup.join()); }
++const ICONS = fileURLToPath(new URL('../../art/map/icons/', import.meta.url)), hasIcons = existsSync(ICONS); if (!hasIcons) console.log('（找不到 art/map/icons，略過圖示檔檢查）');
++const BADCH = /[—–―]|──|[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u, clean = (s, where) => ok(typeof s === 'string' && s.length > 0 && !BADCH.test(s) && !/undefined|null|NaN|\[object/.test(s), `${where} 文字有問題：${s}`);
++const wd = s => [...s].reduce((n, ch) => n + (ch.charCodeAt(0) < 0x2000 ? .56 : 1), 0);      // 跟 textfit.mjs 同一套估算
++for (const k of keys) { const ev = E[k], n = ev.opts.length; ok(n === 2 || n === 3, `${k} 選項數 ${n}`); clean(ev.name, k + ' 名稱'); clean(ev.text, k + ' 說明');
++  ok(!ev.map || MAPS4.includes(ev.map), `${k} 的 map 不認得：${ev.map}`);
++  const sent = ev.text.replace(/「[^」]*」/g, '「」').split(/[。？！]/).filter(s => s.trim()).length; ok(sent <= 2, `${k} 說明超過兩句（${sent} 句）`);
++  const CW = n <= 2 ? 520 : 450, room = CW * n + 36 * (n - 1) - 40; ok(wd(ev.text) * 25 <= room * 2 * .97, `${k} 說明放不下兩行`);
++  ok(new Set(ev.opts.map(o => o.label)).size === n, `${k} 選項名字重複`);
++  for (const o of ev.opts) { const w = `${k}「${o.label}」`; clean(o.label, w); ok([...o.label].length <= 10, `${w} 按鈕字超過 10 個字`); ok(wd(o.label) * 34 <= CW - 50, `${w} 按鈕字太寬`);
++    ok(['heal', 'buff', 'item', 'rest'].includes(o.kind), `${w} kind 不認得：${o.kind}`); ok(typeof o.go === 'function' && (!o.ok || typeof o.ok === 'function'), `${w} 少了 go`);
++    ok(Array.isArray(o.lines) && o.lines.length >= 1 && o.lines.length <= 3, `${w} lines 要 1～3 行`); for (const l of o.lines) clean(l, w + ' 效果');
++    const cols = (CW - 64) / 28 * .97, rows = o.lines.reduce((a, s) => a + Math.max(1, Math.ceil(wd(s) / cols)), 0); ok(rows <= 6, `${w} 效果 ${rows} 行放不下`);
++    if (hasIcons) ok(existsSync(ICONS + o.icon + '.png'), `${w} 圖示檔不存在：${o.icon}`); else ok(/^(it|up|bo)_[a-z]+$|^(rest|gift|clock|recruit|hunt|shop)$/.test(o.icon), `${w} 圖示名字怪怪的：${o.icon}`); } }
++
++// ---------- 二、把 lines 讀成「應該發生什麼」 ----------
++const ITEM_BY_NAME = Object.fromEntries(Object.entries(R.ITEMS).map(([k, v]) => [v.name, k])), PROB = { 一半機會: .5, 五成: .5, 兩成五: .25, 六成: .6, 四成: .4 };
++const blank = () => ({ hp: 0, hpN: 0, sp: 0, spN: 0, hero: 0, coin: 0, items: {}, rndC: 0, rndR: 0, atk: 1, def: 1, mo: 0, nMo: 0, nWard: 0, nDown: 0, nFoe: 1, train: 0, up2: 0, up3: 0, lose: 0, join: 0 });
++function parseLine(l, e) { let m; const sg = s => s === '＋' ? 1 : -1;
++  if ((m = /^全員 HP ([＋－])(\d+)%$/.exec(l))) { e.hp += sg(m[1]) * m[2] / 100; e.hpN++; } else if ((m = /^全員 SP ([＋－])(\d+)%$/.exec(l))) { e.sp += sg(m[1]) * m[2] / 100; e.spN++; }
++  else if ((m = /^主角 HP －(\d+)%$/.exec(l))) e.hero += m[1] / 100; else if ((m = /^報帳額度 ([＋－])(\d+)$/.exec(l))) e.coin += sg(m[1]) * m[2];
++  else if ((m = /^全員攻擊力 ＋(\d+)%$/.exec(l))) e.atk *= 1 + m[1] / 100; else if ((m = /^受到的傷害 －(\d+)%$/.exec(l))) e.def *= 1 - m[1] / 100; else if ((m = /^每場開場氣勢 ＋(\d+)$/.exec(l))) e.mo += +m[1];
++  else if ((m = /^下一場：氣勢 ＋(\d+)$/.exec(l))) e.nMo += +m[1]; else if ((m = /^下一場：前排護盾 ＋(\d+)$/.exec(l))) e.nWard += +m[1]; else if ((m = /^下一場：敵方攻擊 －(\d+)%$/.exec(l))) e.nDown += m[1] / 100; else if ((m = /^下一場：敵人 HP －(\d+)%$/.exec(l))) e.nFoe *= 1 - m[1] / 100;
++  else if (l === '隨機一招升級成＋') e.train++; else if (l === '隨機一個進階強化') e.up2++; else if (l === '隨機一個核心強化') e.up3++; else if (l === '失去一個隨機強化') e.lose++; else if (l === '一位同事加入（隨機）') e.join++; else if (l === '什麼都沒有') { /* 沒事 */ }
++  else if ((m = /^隨機(一|兩)件(戰術|稀有)道具$/.exec(l))) e[m[2] === '戰術' ? 'rndC' : 'rndR'] += m[1] === '一' ? 1 : 2;
++  else if ((m = /^(.+?) ([＋－])(\d+)$/.exec(l)) && ITEM_BY_NAME[m[1]]) { const k = ITEM_BY_NAME[m[1]]; e.items[k] = (e.items[k] || 0) + sg(m[2]) * m[3]; }
++  else return false; return true; }
++// 回傳這個選項的幾種可能結果：[{ p, e }]（沒有機率行就只有一種）
++function outcomes(o, where) { const fixed = [], br = []; for (const l of o.lines) { const m = /^([^：]+)：(.*)$/.exec(l); if (m && PROB[m[1]] != null) br.push([PROB[m[1]], m[2]]); else fixed.push(l); }
++  const mk = extra => { const e = blank(); for (const l of [...fixed, ...extra]) ok(parseLine(l, e), `${where} 的效果看不懂（測試對不了數字）：${l}`); ok(e.hpN <= 1 && e.spN <= 1, `${where} 同一個選項有兩行全員 HP 或 SP`); return e; };
++  if (!br.length) return [{ p: 1, e: mk([]) }]; ok(Math.abs(br.reduce((a, b) => a + b[0], 0) - 1) < 1e-9, `${where} 機率加起來不是十成`); return br.map(([p, l]) => ({ p, e: mk([l]) })); }
++const NEW_SYS = e => e.coin || e.rndC || e.rndR || e.nMo || e.nWard || e.nDown || e.nFoe !== 1 || e.train || e.up2 || e.up3 || Object.keys(e.items).some(k => !['tea', 'coffee', 'bento'].includes(k));
++{ const n = keys.filter(k => E[k].opts.some(o => outcomes(o, k).some(x => NEW_SYS(x.e)))).length; console.log(`用到新系統（戰術道具、報帳額度、進階／核心強化、下一場加成、招式升級）的事件：${n} 個`); ok(n >= 12, '至少 12 個事件用到新系統'); }
++
++// ---------- 三、幾種狀態的 run ----------
++const setHp = (run, k) => { for (const id of run.roster) if (id !== 'vivi') run.hp[id] = Math.max(1, Math.round(R.STAT[id].hp * k)); }, setSp = (run, k) => { for (const id of run.roster) run.sp[id] = Math.round(R.STAT[id].sp * k); };
++const items = (run, n) => { for (const k in R.ITEMS) run.items[k] = n; }, joins = (run, l) => { for (const h of l) R.join(run, h); };
++const STATES = {
++  '一人、額度 0、沒道具、滿血': (run) => { run.coin = 0; items(run, 0); },
++  '一人、額度 200、道具各 2、血少': (run) => { run.coin = 200; items(run, 2); setHp(run, .35); setSp(run, .4); },
++  '滿編、額度 0、沒道具、剩 1 滴血': (run) => { joins(run, ['kevin', 'mi', 'jie', 'kui', 'qiang', 'xu']); run.coin = 0; items(run, 0); for (const id of run.roster) { run.hp[id] = 1; run.sp[id] = 0; } },
++  '滿編、額度 200、道具各 2、有三個強化': (run) => { joins(run, ['kevin', 'mi', 'jie', 'kui', 'senpai', 'fairy']); run.coin = 200; items(run, 2); for (const k of ['cutter', 'tabs', 'cosign']) R.applyUpgrade(run, k); },
++  '人資專員五人滿編（含 Vivi）': (run) => { joins(run, ['kevin', 'mi', 'vivi', 'yan']); run.coin = 200; items(run, 1); setHp(run, .7); setSp(run, .7); },
++  '三人、招式全升級、強化全拿': (run) => { joins(run, ['kevin', 'mi']); run.coin = 200; items(run, 1); for (const id of run.roster) for (const q of run.skills[id]) R.applyTrain(run, id, q); for (const k in R.UPGRADES) if (R.UPGRADES[k].tier >= 2 && R.upOk(run, k)) R.applyUpgrade(run, k); },
++  '三人、已經買了護盾加簽': (run) => { joins(run, ['heilun', 'cha']); run.coin = 200; items(run, 1); run.next = { foeHp: 1, ward: 900, sign: 'ward' }; setHp(run, .5); setSp(run, .5); },
++  '三人、之前事件給過敵人少血與氣勢': (run) => { joins(run, ['zhe', 'an']); run.coin = 60; items(run, 1); run.next = { foeHp: .85, ward: 0, mo: 20, down: .2, sign: 'down' }; R.applyUpgrade(run, 'bell'); },
++};
++const JOB = { '人資專員五人滿編（含 Vivi）': 'hr' };
++function build(state, seed, map, starter = 'kui') { const run = R.newRun(R.mulberry(seed * 977 + 3), starter, null, map, 0, JOB[state] || null); R.prepare(run); STATES[state](run); return run; }
++const snap = run => JSON.parse(JSON.stringify({ coin: run.coin, items: run.items, atk: run.atk, def: run.def, moStart: run.moStart, next: run.next, roster: run.roster, picks: run.picks, plus: run.plus || [], hp: run.hp, sp: run.sp, skills: run.skills }));
++const statSnap = () => JSON.stringify(R.ALL.map(id => [R.STAT[id].hp, R.STAT[id].sp, R.STAT[id].atk, R.STAT[id].spd]));
++const near = (a, b) => Math.abs(a - b) < 1e-9, clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
++// 實際變化跟 e 對不對得上：回傳對不上的地方（空陣列＝完全一致）
++function diff(b, a, e, run) { const out = [], no = (c, m) => { if (!c) out.push(m); }, hero = run.starter || b.roster[0];
++  no(a.coin - b.coin === e.coin, `額度 ${a.coin - b.coin}（寫 ${e.coin}）`);
++  const gained = a.picks.filter(k => !b.picks.includes(k)), lost = b.picks.filter(k => !a.picks.includes(k));
++  no(gained.length === e.up2 + e.up3 && gained.filter(k => R.UPGRADES[k].tier === 2).length === e.up2 && gained.filter(k => R.UPGRADES[k].tier === 3).length === e.up3, `多了強化 ${gained.join()}（寫 進階 ${e.up2}、核心 ${e.up3}）`); no(lost.length === e.lose, `少了強化 ${lost.join()}（寫 ${e.lose}）`);
++  const want = { ...e.items }; for (const k of gained) if (R.CORE_KIT[k]) want[R.CORE_KIT[k]] = (want[R.CORE_KIT[k]] || 0) + 1;      // 第一次拿到這幾個核心會附一件道具
++  let c = 0, r = 0; for (const k in R.ITEMS) { const d = (a.items[k] || 0) - (b.items[k] || 0) - (want[k] || 0); if (R.ITEM_COMMON.includes(k) && d >= 0) c += d; else if (R.ITEM_RARE.includes(k) && d >= 0) r += d; else no(d === 0, `${R.ITEMS[k].name} ${(a.items[k] || 0) - (b.items[k] || 0)}（寫 ${want[k] || 0}）`); }
++  no(c === e.rndC && r === e.rndR, `隨機道具 普通 ${c}、稀有 ${r}（寫 ${e.rndC}、${e.rndR}）`);
++  no(near(a.atk / b.atk, e.atk), `攻擊 ×${a.atk / b.atk}（寫 ×${e.atk}）`); no(near(a.def / b.def, e.def), `受傷 ×${a.def / b.def}（寫 ×${e.def}）`); no(a.moStart - b.moStart === e.mo, `開場氣勢 ${a.moStart - b.moStart}（寫 ${e.mo}）`);
++  const bn = b.next || {}, an = a.next || {}; no((an.mo || 0) - (bn.mo || 0) === e.nMo, `下一場氣勢 ${(an.mo || 0) - (bn.mo || 0)}（寫 ${e.nMo}）`); no((an.ward || 0) - (bn.ward || 0) === e.nWard, `下一場護盾 ${(an.ward || 0) - (bn.ward || 0)}（寫 ${e.nWard}）`);
++  no(near((an.down || 0) - (bn.down || 0), e.nDown), `下一場敵方攻擊 ${(an.down || 0) - (bn.down || 0)}（寫 ${e.nDown}）`); no(Math.abs((an.foeHp || 1) / (bn.foeHp || 1) - e.nFoe) < 2e-3, `下一場敵人 HP ×${(an.foeHp || 1) / (bn.foeHp || 1)}（寫 ×${e.nFoe}）`); no((an.sign || null) === (bn.sign || null), '加簽被動到');
++  no(a.plus.length - b.plus.length === e.train && b.plus.every(p => a.plus.includes(p)) && a.plus.every(p => { const [h, k] = p.split(':'); return a.roster.includes(h) && a.skills[h].includes(k); }), `升級的招式 ${a.plus.length - b.plus.length}（寫 ${e.train}）`);
++  no(a.roster.length - b.roster.length === e.join && b.roster.every(h => a.roster.includes(h)), `名冊 ${a.roster.length - b.roster.length}（寫 ${e.join}）`);
++  for (const id of a.roster) { const S = R.STAT[id], isNew = !b.roster.includes(id), hp0 = isNew ? S.hp : b.hp[id], sp0 = isNew ? S.sp : b.sp[id];
++    let hp = hp0; if (id !== 'vivi' && e.hp) hp = clamp(hp0 + Math.round(S.hp * e.hp), 1, S.hp); if (id === hero && e.hero) hp = Math.max(1, hp - Math.round(S.hp * e.hero));
++    let sp = sp0; if (e.sp) sp = clamp(sp0 + Math.round(S.sp * e.sp), 0, S.sp); if (gained.includes('coffee')) sp = Math.min(S.sp, sp + 80);
++    no(a.hp[id] === hp, `${R.NAME[id]} HP ${b.hp[id]}→${a.hp[id]}（照寫的應該 ${hp}）`); no(a.sp[id] === sp, `${R.NAME[id]} SP ${b.sp[id]}→${a.sp[id]}（照寫的應該 ${sp}）`);
++    no(JSON.stringify(a.skills[id]) === JSON.stringify(isNew ? R.SKILLS[id].map(q => q.key) : b.skills[id]), `${R.NAME[id]} 會的招式變了`); }
++  return out; }
++function legal(run, where) { const mx = R.rosterMax(run);
++  ok(Number.isInteger(run.coin) && run.coin >= 0, `${where} 額度不合法：${run.coin}`); ok(Object.keys(R.ITEMS).every(k => Number.isInteger(run.items[k]) && run.items[k] >= 0) && Object.keys(run.items).every(k => R.ITEMS[k]), `${where} 道具數量不合法：${JSON.stringify(run.items)}`);
++  ok(run.roster.length >= 1 && run.roster.length <= mx && new Set(run.roster).size === run.roster.length && run.roster.every(id => R.ALL.includes(id)), `${where} 名冊不合法：${run.roster}`);
++  for (const id of run.roster) { ok(Number.isInteger(run.hp[id]) && run.hp[id] >= 1 && run.hp[id] <= R.STAT[id].hp, `${where} ${id} HP 超出範圍：${run.hp[id]}`); ok(Number.isInteger(run.sp[id]) && run.sp[id] >= 0 && run.sp[id] <= R.STAT[id].sp, `${where} ${id} SP 超出範圍：${run.sp[id]}`); }
++  ok([run.atk, run.def, run.moStart].every(Number.isFinite) && run.atk > 0 && run.def > 0 && run.def <= 1.2, `${where} 攻防數值不合法`); ok(new Set(run.picks).size === run.picks.length && run.picks.every(k => R.UPGRADES[k]), `${where} 強化不合法：${run.picks}`);
++  ok(!run.next || (run.next.foeHp > 0.5 && run.next.foeHp <= 1 && run.next.ward >= 0 && (run.next.mo || 0) >= 0 && (run.next.down || 0) >= 0 && (run.next.down || 0) < .6), `${where} 下一場加成不合法：${JSON.stringify(run.next)}`); }
++function roundtrip(run, where) { const a = JSON.stringify(R.saveRun(run)), hpMax = run.roster.map(id => R.STAT[id].hp).join(), back = R.loadRun(JSON.parse(a), R.mulberry(7));
++  ok(!!back, `${where} 存檔讀不回來`); if (back) { ok(JSON.stringify(R.saveRun(back.run)) === a, `${where} 存檔讀回來不一樣`); ok(back.run.roster.map(id => R.STAT[id].hp).join() === hpMax, `${where} 讀檔後 HP 上限變了`); } }
++
++// ---------- 四、每個事件 × 每個選項 × 每種狀態 × 幾個亂數種子 ----------
++const SEEDS = 14, seen = {}, usable = {}; let runs = 0;
++for (const key of keys) { const ev = E[key], map = ev.map || 'office';
++  for (const state of Object.keys(STATES)) {
++    { const run = build(state, 1, map); ok(ev.opts.some((o, i) => R.eventOk(run, key, i)), `${key}【${state}】沒有任何選項可以選（會卡住）`); }
++    ev.opts.forEach((o, i) => { const where0 = `${key}「${o.label}」【${state}】`, outs = outcomes(o, `${key}「${o.label}」`);
++      for (let seed = 1; seed <= SEEDS; seed++) { const run = build(state, seed, map, seed % 5 === 0 ? 'jie' : 'kui'), where = `${where0}#${seed}`; runs++;
++        if (seed === 1 && i === 0) { run.events[run.floor] = key; roundtrip(run, where + '（選之前）'); }
++        const b = snap(run), st0 = statSnap(); let can, msg, err = null;
++        try { can = R.eventOk(run, key, i); ok(JSON.stringify(snap(run)) === JSON.stringify(b), `${where} eventOk 改到狀態`); msg = R.applyEvent(run, key, i); } catch (x) { err = x; }
++        ok(!err, `${where} 丟例外：${err && err.message}`); if (err) continue;
++        ok(statSnap() === st0, `${where} 改到 STAT`); legal(run, where);
++        if (!can) { ok(msg === null && JSON.stringify(snap(run)) === JSON.stringify(b), `${where} 不能選卻有效果`); continue; }
++        usable[key + i] = true; clean(msg, where + ' 結果'); ok(wd(`${ev.name}：${msg}`) <= 34, `${where} 結果太長，行程表那一行放不下（連事件名 ${wd(`${ev.name}：${msg}`).toFixed(1)} 字，上限 34）：${msg}`);      // 行程表的提示只有一行、最寬 1010px（28px 字約 36 個）
++        const a = snap(run), hit = outs.findIndex(x => diff(b, a, x.e, run).length === 0);
++        if (hit < 0) ok(false, `${where} 實際變化跟 lines 對不上：${outs.map(x => diff(b, a, x.e, run).join('、')).join(' ｜ ')}`); else (seen[key + i] || (seen[key + i] = new Set())).add(hit);
++        run.events[run.floor] = key; roundtrip(run, where); } }); } }
++for (const key of keys) E[key].opts.forEach((o, i) => { ok(usable[key + i], `${key}「${o.label}」在所有測試狀態都不能選`); const n = outcomes(o, key).length; if (n > 1) ok((seen[key + i] || new Set()).size === n, `${key}「${o.label}」寫了 ${n} 種結果，只出現過 ${(seen[key + i] || new Set()).size} 種`); });
++
++// ---------- 五、門檻：額度剛好夠／差一點、道具剛好一個／沒有 ----------
++for (const key of keys) E[key].opts.forEach((o, i) => { const e = outcomes(o, key)[0].e, rich = '滿編、額度 200、道具各 2、有三個強化', who = `${key}「${o.label}」`, st = /加入/.test(o.lines.join()) ? '一人、額度 200、道具各 2、血少' : rich, map = E[key].map || 'office';
++  if (e.coin < 0) { const r1 = build(st, 2, map); r1.coin = -e.coin - 1; ok(!R.eventOk(r1, key, i), `${who} 額度差 1 點應該不能選`); const r2 = build(st, 2, map); r2.coin = -e.coin; ok(R.eventOk(r2, key, i), `${who} 額度剛好應該能選`); R.applyEvent(r2, key, i); ok(r2.coin === 0, `${who} 花完應該剩 0，剩 ${r2.coin}`); }
++  for (const k in e.items) if (e.items[k] < 0) { const r1 = build(st, 2, map); r1.items[k] = -e.items[k] - 1; ok(!R.eventOk(r1, key, i), `${who} ${R.ITEMS[k].name}不夠應該不能選`); const r2 = build(st, 2, map); r2.items[k] = -e.items[k]; ok(R.eventOk(r2, key, i), `${who} ${R.ITEMS[k].name}剛好應該能選`); R.applyEvent(r2, key, i); ok(r2.items[k] === 0, `${who} 用完應該剩 0`); }
++  if (e.join) { for (const [state, n] of [['滿編、額度 200、道具各 2、有三個強化', 6], ['人資專員五人滿編（含 Vivi）', 5]]) { const r = build(state, 3, map); ok(r.roster.length === n && R.rosterMax(r) === n && !R.eventOk(r, key, i) && E[key].opts.some((p, j) => j !== i && R.eventOk(r, key, j)), `${who} 名冊滿了（${n} 人）不能選，但有別的可以選`); }
++    const r = build('一人、額度 200、道具各 2、血少', 3, map), msg = R.applyEvent(r, key, i); ok(r.roster.length === 2 && msg.includes(R.NAME[r.roster[1]]), `${who} 帶了人，結果有寫是誰：${msg}`); ok(E[key].recruit === true, `${who} 會加人的事件要標 recruit`); }
++  if (e.train) { const r = build('三人、招式全升級、強化全拿', 2, map); ok(!R.eventOk(r, key, i), `${who} 沒有招式可升級時不能選`); }
++  if (e.up2 || e.up3) { const r = build('三人、招式全升級、強化全拿', 2, map); ok(!R.eventOk(r, key, i), `${who} 沒有強化可拿時不能選`); }
++  if (e.lose) { const r = build('一人、額度 200、道具各 2、血少', 2, map); ok(!R.eventOk(r, key, i), `${who} 沒有強化可丟時不能選`); } });
++
++// ---------- 六、機率跟寫的差不多（各 600 次） ----------
++for (const key of keys) E[key].opts.forEach((o, i) => { const outs = outcomes(o, key); if (outs.length < 2) return; const cnt = outs.map(() => 0), N = 600;
++  for (let sd = 1; sd <= N; sd++) { const run = build('滿編、額度 200、道具各 2、有三個強化', sd + 100, E[key].map || 'office'), b = snap(run); R.applyEvent(run, key, i); const a = snap(run), hit = outs.findIndex(x => diff(b, a, x.e, run).length === 0); if (hit >= 0) cnt[hit]++; }
++  ok(outs.every((x, j) => Math.abs(cnt[j] / N - x.p) < .07), `${key}「${o.label}」機率跟寫的差太多：寫 ${outs.map(x => x.p).join('／')}，實際 ${cnt.map(c => (c / N).toFixed(2)).join('／')}`); });
++
++// ---------- 七、抽事件：只在自己的地圖出現、每一個都抽得到、連續兩個下一場加成疊起來存檔也一致 ----------
++for (const map of Object.keys(R.MAPS)) { const got = new Set(); for (let sd = 1; sd <= 900; sd++) { const run = R.newRun(R.mulberry(sd), sd % 2 ? 'kui' : 'jie', null, map); if (sd % 3 === 0) for (const h of ['kevin', 'mi', 'qiang', 'xu', 'yan']) R.join(run, h); run.floor = R.MAPS[map].findIndex(fl => fl.some(nd => nd.type === 'event')); if (run.floor < 0) break; R.prepare(run); const k = run.events[run.floor]; got.add(k); if (E[k].map && E[k].map !== map) ok(false, `${map} 抽到別張地圖的事件 ${k}`); }
++  const mine = keys.filter(k => !E[k].map || E[k].map === map), miss = mine.filter(k => !got.has(k)); ok(!got.size || !miss.length, `${map} 抽不到：${miss.join()}`); }      // 沒有事件站的地圖不用查
++{ const run = build('三人、已經買了護盾加簽', 5, 'taiwan'); R.applyEvent(run, 'c2_tw_window', 0); R.applyEvent(run, 'c2_tw_arcade', 1); R.applyEvent(run, 'c2_hl_rec_temp', 1); R.applyEvent(run, 'c2_of_bossout', 0); R.applyEvent(run, 'c2_mr_backup', 0);
++  ok(JSON.stringify(run.next) === JSON.stringify({ foeHp: .748, ward: 1500, mo: 25, down: .15, sign: 'ward' }), '下一場加成會疊加、加簽還在：' + JSON.stringify(run.next)); roundtrip(run, '疊了五個下一場加成');
++  const s = R.newState(run); ok(run.next === null && s.mo >= 25 && R.FRONT.every(h => s.ward[h] === 1500), '進場就用掉：氣勢和護盾都有加到'); }
++
++console.log(`c2 事件 ${keys.length} 個、選項 ${keys.reduce((n, k) => n + E[k].opts.length, 0)} 個；跑了 ${runs} 次選擇、${checks} 項檢查`);
++console.log(bad ? `有 ${bad} 項沒過` : '全部通過'); process.exit(bad ? 1 : 0);
+--- /Users/hermes/Public/0720/a4-rpg-battle/tools/tests/run.sh	2026-11-24 04:35:12
++++ agentA/tools/tests/run.sh	2026-12-10 20:11:00
+@@ -1,4 +1,4 @@
+ #!/bin/zsh
+ # 規則的機制測試（不用瀏覽器）：zsh tools/tests/run.sh　全部要印「全部通過」或沒有 BAD
+ cd "$(dirname "$0")/../.."
+-for f in villtest twtest c2test m2test m3test helltest ottest v20test shoptest v23test swaptest jobtest twmintest replaytest recruittest guesttest backtest newhero pettest cycletest benchtest storetest supertest revamptest; do echo "── $f"; node tools/tests/$f.mjs | grep -v '^OK'; done
++for f in villtest twtest c2test m2test m3test helltest ottest v20test shoptest v23test swaptest jobtest twmintest replaytest recruittest guesttest backtest newhero pettest cycletest benchtest storetest supertest revamptest c2events; do echo "── $f"; node tools/tests/$f.mjs | grep -v '^OK'; done
+--- /Users/hermes/Public/0720/a4-rpg-battle/tools/tests/v20test.mjs	2026-11-24 05:36:44
++++ agentA/tools/tests/v20test.mjs	2026-12-10 20:11:00
+@@ -19,5 +19,5 @@
+ // 下一場戰鬥的加成
+ { const run = R.newRun(R.mulberry(1), 'kui', 'draft'); R.prepare(run); R.applyEvent(run, 'general_chair_repair', 1); ok(run.next && run.next.ward === 300, '事件：下一場先上 300 護盾'); const sv = R.loadRun(JSON.parse(JSON.stringify(R.saveRun(run)))); ok(sv.run.next.ward === 300, '存檔帶著'); const s2 = R.newState(run); ok(s2.ward.kui === 300 && run.next === null, '進場就用掉'); }
+ // 事件抽選：地圖專屬
+-{ let tw = 0, hell = 0; for (let i = 0; i < 60; i++) { const run = R.newRun(R.mulberry(i + 1), 'kui', 'draft', 'office'); run.floor = 4; R.prepare(run); const k = run.events[4]; if (R.EVENTS[k].map) tw++; } ok(tw === 0, '一般行程不會抽到別張地圖的專屬事件'); for (let i = 0; i < 60; i++) { const run = R.newRun(R.mulberry(i + 1), 'kui', 'draft', 'hell'); run.floor = 2; R.prepare(run); const k = run.events[2]; if (R.EVENTS[k].map === 'hell') hell++; if (R.EVENTS[k].map === 'taiwan') ok(false, '地獄抽到台灣事件'); } ok(hell > 5, `地獄分公司 60 次裡抽到專屬事件 ${hell} 次`); }
++{ let tw = 0, hell = 0; for (let i = 0; i < 60; i++) { const run = R.newRun(R.mulberry(i + 1), 'kui', 'draft', 'office'); run.floor = 4; R.prepare(run); const k = run.events[4]; if (R.EVENTS[k].map && R.EVENTS[k].map !== 'office') tw++; } ok(tw === 0, '一般行程不會抽到別張地圖的專屬事件'); for (let i = 0; i < 60; i++) { const run = R.newRun(R.mulberry(i + 1), 'kui', 'draft', 'hell'); run.floor = 2; R.prepare(run); const k = run.events[2]; if (R.EVENTS[k].map === 'hell') hell++; if (R.EVENTS[k].map === 'taiwan') ok(false, '地獄抽到台灣事件'); } ok(hell > 5, `地獄分公司 60 次裡抽到專屬事件 ${hell} 次`); }
+ console.log(bad ? `有 ${bad} 項沒過` : '全部通過');

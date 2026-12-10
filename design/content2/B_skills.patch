@@ -1,0 +1,211 @@
+--- a/js/rules.js	2026-12-10 20:17:25
++++ b/js/rules.js	2026-12-10 20:17:25
+@@ -137,6 +137,26 @@
+ SKILLS.mi.push({ key: 'recall', name: '幫您重新接通', sp: 60, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 40%', desc: '把斷線的同伴接回來：倒下的同伴以四成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .4]] });
+ SKILLS.xu.push({ key: 'wakeup', name: '這帖提神的', sp: 45, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 30%', desc: '櫃檯常備的提神藥：倒下的同伴以三成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .3]] });
+ SKILLS.vivi.push({ key: 'rehire', name: '誰准你下班的', sp: 300, target: 'ally', ally: 'down', note: '倒下的同伴復活　HP 50%', desc: '老闆一句話：倒下的同伴以五成 HP 復活。候補區倒下的人也救得到。', fx: [['revive', .5]] });
++// ---------- 內容更新 2：十五位同事各多一招（補每個人缺的戰術位置；只用 runFx 現有的動作）。圖示先借同一個人的舊招式（ic） ----------
++// 缺什麼補什麼：小葵第三種屬性＋自己回血、阿傑自保、Kevin／小米／黑輪／學姊／小蝶／老油條全體技、小燕暈眩、茶茶單體火、阿強斬＋標記、鼠仙女補血、許許中毒、阿哲降攻、小安光屬性削底氣
++const NEW_SKILLS3 = {
++  kui: [{ key: 'tableflip', ic: 'counter', name: '我真的會翻桌', sp: 26, type: 'blunt', target: 'foe', note: '單體攻擊　自己回 400', desc: '忍到極限把桌子掀了：打屬性攻擊，掀完氣消一點，自己回 400 HP。', fx: [['dmg', 1.1], ['heal', 'self', 400]] }],
++  jie: [{ key: 'seenzone', ic: 'sanitize', name: '已讀不回', sp: 32, target: 'self', note: '閃過下一擊　解除異常', desc: '訊息看了就是不回：解除自己身上的異常，到下次行動前閃過一次攻擊。', fx: [['cleanse', 'self'], ['evade', 'self']] }],
++  kevin: [{ key: 'firewall', ic: 'cover', name: '防火牆全開', sp: 26, type: 'fire', target: 'all', note: '敵方全體　自己護盾 600', desc: '防火牆往前推：火屬性燒過所有敵人，自己得到 600 護盾。', fx: [['dmg', .6], ['ward', 'self', 600]] }],
++  mi: [{ key: 'thankyou', ic: 'soothe', name: '感謝您的來電', sp: 42, type: 'holy', target: 'all', note: '敵方全體　全員回復 250', desc: '一句話請所有人掛電話：光屬性打所有敵人，前排全員各回 250 HP。', fx: [['dmg', .6], ['heal', 'party', 250]] }],
++  yan: [{ key: 'uninvite', ic: 'delay', name: '這場你不用來', sp: 38, type: 'slash', target: 'foe', note: '單體攻擊　暈眩', desc: '把對方從與會名單劃掉：斬屬性攻擊，小兵暈眩、跳過下一次行動；打頭目改成多削兩點底氣。', fx: [['dmg', .9], ['stun']] }],
++  heilun: [{ key: 'namecard', ic: 'deal', name: '名片先發一輪', sp: 28, type: 'slash', target: 'all', note: '敵方全體　氣勢多 ＋10', desc: '見人就發名片：斬屬性打所有敵人，順便多賺 10 點氣勢。', fx: [['dmg', .6], ['mo', 10]] }],
++  cha: [{ key: 'gossip', ic: 'rumor', name: '剛出爐的八卦', sp: 26, type: 'fire', target: 'foe', note: '單體攻擊　灼燒兩回合', desc: '這個消息還很燙：火屬性攻擊，目標灼燒兩回合。', fx: [['dmg', 1.0], ['burn', 2]] }],
++  qiang: [{ key: 'unbox', ic: 'box', name: '開箱驗貨', sp: 28, type: 'slash', target: 'foe', note: '單體攻擊　標記', desc: '美工刀一劃當場驗貨：斬屬性攻擊並標記目標，它受到的傷害多三成。', fx: [['dmg', 1.0], ['mark']] }],
++  senpai: [{ key: 'frozen', ic: 'redact', name: '這幾筆先凍結', sp: 30, type: 'ice', target: 'all', note: '敵方全體　攻擊力下降', desc: '有問題的帳全部凍結：冰屬性打所有敵人，每一個下一次行動的傷害減一成五。', fx: [['dmg', .65], ['down', .15]] }],
++  wu: [{ key: 'poppers', ic: 'dance', name: '尾牙拉炮', sp: 34, type: 'fire', target: 'all', note: '敵方全體　灼燒一回合', desc: '拉炮對著台下一起拉：火屬性打所有敵人，每一個都灼燒一回合。', fx: [['dmg', .6], ['burn', 1]] }],
++  you: [{ key: 'passpot', ic: 'slack', name: '這鍋大家分', sp: 30, type: 'blunt', target: 'all', note: '敵方全體　閃過下一擊', desc: '把鍋甩出去就溜：打屬性打所有敵人，自己閃過下一次攻擊。', fx: [['dmg', .7], ['evade', 'self']] }],
++  fairy: [{ key: 'cheese', ic: 'snacks', name: '起司分你一塊', sp: 34, target: 'ally', ally: 'any', note: '回復 900　解除異常', desc: '老鼠們存的起司：一位同伴回 900 HP，並解除異常。', fx: [['heal', 'ally', 900], ['cleanse', 'ally']] }],
++  xu: [{ key: 'bitter', ic: 'prescription', name: '這帖比較苦', sp: 30, type: 'dark', target: 'foe', note: '單體攻擊　中毒三回合', desc: '良藥苦口，但這帖不是良藥：暗屬性攻擊，目標中毒三回合，每回合開始扣血。', fx: [['dmg', .9], ['poison', 3, .3]] }],
++  zhe: [{ key: 'spill', ic: 'errand', name: '啊，咖啡灑了', sp: 22, type: 'dark', target: 'foe', note: '單體攻擊　攻擊力下降', desc: '端咖啡絆了一下：暗屬性攻擊，目標下一次行動的傷害減兩成。', fx: [['dmg', 1.0], ['down', .2]] }],
++  an: [{ key: 'citation', ic: 'cordon', name: '這樣要開單喔', sp: 22, type: 'holy', target: 'foe', note: '單體攻擊　底氣 -2', desc: '違規當場開單：光屬性攻擊，多削一點底氣。', fx: [['dmg', 1.2, { sh: 2 }]] }],
++};
++for (const id in NEW_SKILLS3) SKILLS[id].push(...NEW_SKILLS3[id]);
+ export const START2 = { kui: 'deadline', jie: 'sanitize' };      // 主角一開始除了自己挑的那一招，另外會這一招（先有第二種屬性可以用）
+ // 普攻附帶效果（每次普通攻擊都有）與被動特質（整場常駐）的說明文字；實際效果在 rider()、passive hooks
+ export const RIDER = { kui: '自己得到 180 護盾', jie: '目標下一次行動的傷害減一成', kevin: '自己回復 180 HP', mi: 'HP 最低的同伴回復 180 HP', yan: 'SP 最少的另一位同伴 +6 SP', heilun: '氣勢 +3', cha: 'HP 最低的另一位同伴得到 220 護盾', qiang: '下回合開始時自己回 220 HP',
+@@ -163,6 +183,15 @@
+   { key: 'u_mc', who: ['wu', 'cha'], name: '主持人不要再加碼', sp: [48, 36], target: 'party', note: '其他人攻擊 +25%　SP +50', desc: '兩個人把場子炒熱：其他同伴接下來三次行動攻擊力 +25%，各回 50 SP，氣勢多 25。', fx: [['up', 'others', 3], ['sp', 'others', 50], ['mo', 25]] },
+   { key: 'u_extinguish', who: ['zhe', 'an'], name: '滅火器借我一下', sp: [30, 24], type: 'ice', target: 'foe', note: '兩人各打一下　全員護盾', desc: '阿哲搶過滅火器亂噴、小安拿立牌補一下：兩人各打一下（冰屬性 2 倍），前排全員得到 1000 護盾。', fx: [['dmgBy', 0, 2.0], ['dmgBy', 1, 2.0], ['ward', 'party', 1000]] },
+   { key: 'u_rebuild', who: ['jie', 'fairy'], name: '午夜前全部重建', sp: [84, 72], type: 'ice', target: 'all', note: '敵方全體兩下　復活或回復', desc: '阿傑和鼠仙女各打全體一下（冰屬性 1.7 倍）；有同伴倒下就以一半 HP 復活，沒有就替傷最重的回一半。', fx: [['dmgBy', 0, 1.7], ['dmgBy', 1, 1.7], ['reviveOrHeal', .5]] },
++  // 內容更新 2：八組新的，給原本只有一組的人（小燕、黑輪、老油條、阿哲、小安、許許、阿強、小蝶、鼠仙女）。每個人「招式＋合體技」最多八個：人物頁的招式欄只排得下四列
++  { key: 'u_rush', who: ['yan', 'heilun'], name: '客戶說明天要', sp: [44, 34], type: 'dark', target: 'foe', note: '兩人各打一下　氣勢 +20', desc: '黑輪先答應客戶、小燕回頭壓時程：兩人各打一下（暗屬性 2.1 倍），多削兩點底氣，氣勢多 20。', fx: [['dmgBy', 0, 2.1], ['dmgBy', 1, 2.1, { sh: 3 }], ['mo', 20]] },
++  { key: 'u_intern', who: ['you', 'zhe'], name: '這個給實習生做', sp: [26, 36], type: 'fire', target: 'foe', note: '阿哲重擊　灼燒兩回合', desc: '老油條出一張嘴、阿哲埋頭做完：阿哲重擊一個敵人（火屬性 3.3 倍，多削一點底氣），老油條補一下（0.9 倍），目標灼燒兩回合。', fx: [['dmgBy', 1, 3.3, { sh: 2 }], ['dmgBy', 0, .9], ['burn', 2]] },
++  { key: 'u_medkit', who: ['an', 'xu'], name: '急救箱在櫃檯', sp: [30, 54], target: 'party', note: '復活或回復　全員回 800', desc: '小安喊人、許許開急救箱：有同伴倒下就以三成五 HP 復活，沒有就替傷最重的回三成五；前排全員再回 800 HP 並解除異常。', fx: [['reviveOrHeal', .35], ['heal', 'party', 800], ['cleanse', 'party']] },
++  { key: 'u_ship', who: ['qiang', 'heilun'], name: '這批今天要出貨', sp: [30, 40], type: 'blunt', target: 'all', note: '全體兩下　攻擊力下降', desc: '黑輪接的急單、阿強整車推過去：兩人各打全體一下（打屬性 1.6 倍），每個敵人下一次行動的傷害減一成五。', fx: [['dmgBy', 0, 1.6], ['dmgBy', 1, 1.6], ['down', .15]] },
++  { key: 'u_lottery', who: ['wu', 'you'], name: '尾牙抽獎有內定', sp: [40, 30], target: 'party', note: '兩人回三成　氣勢 +30', desc: '大獎剛好都被主持人和老油條抽走：兩人各回三成 HP，其他同伴拿參加獎各回 30 SP，氣勢多 30。', fx: [['healPct', 0, .3], ['healPct', 1, .3], ['sp', 'others', 30], ['mo', 30]] },
++  { key: 'u_room', who: ['yan', 'zhe'], name: '會議室幫你訂了', sp: [46, 32], type: 'ice', target: 'foe', note: '兩人各打一下　暈眩', desc: '阿哲訂好會議室、小燕把人請進去：兩人各打一下（冰屬性 2 倍），小兵暈眩、跳過下一次行動；打頭目改成多削兩點底氣。', fx: [['dmgBy', 0, 2.0], ['dmgBy', 1, 2.0, { sh: 3 }], ['stun']] },
++  { key: 'u_squat', who: ['qiang', 'an'], name: '搬重物先蹲下', sp: [30, 28], target: 'party', note: '全員護盾 900　阿強吸引', desc: '小安喊口令、阿強照姿勢扛起來：前排全員各得 900 護盾並解除異常，阿強得到 2200 護盾，敵人的單體攻擊改打他。', fx: [['ward', 'party', 900], ['cleanse', 'party'], ['wardTo', 0, 2200], ['tauntBy', 0]] },
++  { key: 'u_ball', who: ['wu', 'fairy'], name: '舞會到十二點', sp: [44, 58], target: 'party', note: '全員回 800　再生　SP +30', desc: '小蝶帶舞、鼠仙女施魔法：前排全員回 800 HP、回 30 SP，接下來三回合每回合再回 300 HP。', fx: [['heal', 'party', 800], ['regen', 'party', 300, 3], ['sp', 'party', 30]] },
+ ];
+ // ---------- 戰鬥 2.0：屬性與弱點 ----------
+ // 六種屬性。每個人的普攻、每個攻擊招式、每個攻擊奧義各有一個屬性；每種敵人有兩個弱點（KINDS 的 weak、頭目的 weak）。
+@@ -674,7 +703,7 @@
+ // 後排（v0.32）：上場＝前排最多四人＋後排一人。後排不會被打，也不能自己攻擊（合體技例外：站後排照樣能一起放、照樣出手）。
+ // Vivi 只能站後排，而且只有應援和奧義（老闆不做那麼多事）；鼠仙女、小蝶、茶茶可以站前排或後排，站後排時只能應援、用 BACK_SKILLS 裡的輔助招式、道具、奧義。
+ // run.back＝玩家指定站後排的人；沒指定而名冊裡有 Vivi，就是 Vivi
+-export const BACKERS = ['vivi', 'fairy', 'wu', 'cha'], BACK_SKILLS = { vivi: ['rehire'], fairy: ['mice', 'wand', 'snacks', 'rally'], wu: ['encore', 'dance', 'cooldown'], cha: ['push', 'cheer'] };
++export const BACKERS = ['vivi', 'fairy', 'wu', 'cha'], BACK_SKILLS = { vivi: ['rehire'], fairy: ['mice', 'wand', 'snacks', 'rally', 'cheese'], wu: ['encore', 'dance', 'cooldown'], cha: ['push', 'cheer'] };
+ export const backOf = run => run.back && BACKERS.includes(run.back) && run.roster.includes(run.back) ? run.back : run.roster.includes('vivi') ? 'vivi' : null;
+ export function setBack(run, id) { if (id == null) { run.back = null; return true; } if (!BACKERS.includes(id) || !run.roster.includes(id) || id === run.starter) return false; run.back = id; return true; }
+ // 上場的人：名冊前四個（至少要有一個不是 Vivi 的人）
+--- a/js/game.js	2026-12-10 20:17:25
++++ b/js/game.js	2026-12-10 20:17:25
+@@ -1128,13 +1128,13 @@
+ const toggles = (x, y, h = 54) => { toggle(PREF.mute ? '聲音　關' : '聲音　開', x, y, 'mute', 190, h); toggle(PREF.low ? '畫質　省電' : '畫質　一般', x + 198, y, 'low', 210, h); };
+ function drawMenu() {
+   zones = []; if (conf && menu) return drawConf(); if (sheet && menu) return drawSheet(); if (panel && menu) return drawPanel(); if (phase === 'hub' && menu) return drawHub(); if (phase === 'pick' && menu) return drawPick(); if (phase !== 'command' || !menu) return; drawIntents(); drawAllyTags(); drawTip();
+-  const n = menu.items.length, two = n > 5 || (menu.kind === 'skills' && n > 3), per = two ? Math.ceil(n / 2) : n, X0 = 770, X1 = 1880, gap = 12, w = Math.min(two ? (menu.kind === 'skills' && per <= 2 ? 549 : 362) : 290, (X1 - X0 - gap * (per - 1)) / per), h = two ? 98 : 116, y = two ? 852 : 944, x0 = X1 - (w * per + gap * (per - 1)), d = DEFS[actor];      // 選項超過五個（招式變多）就排兩排
++  const n = menu.items.length, rows = menu.kind === 'skills' && n > 8 ? 3 : n > 5 || (menu.kind === 'skills' && n > 3) ? 2 : 1, two = rows > 1, per = Math.ceil(n / rows), X0 = 770, X1 = 1880, gap = 12, w = Math.min(two ? (menu.kind === 'skills' && per <= 2 ? 549 : 362) : 290, (X1 - X0 - gap * (per - 1)) / per), h = two ? 98 : 116, y = rows === 3 ? 744 : two ? 852 : 944, x0 = X1 - (w * per + gap * (per - 1)), d = DEFS[actor];      // 選項超過五個（招式變多）就排兩排；技能超過八個（六招加兩三組合體技）排三排，按鈕才不會窄到字塞不下
+   // 木頭資料夾：上面夾一張說明紙（輪到誰＋目前選項的說明），下面一排索引標籤
+   const it = menu.items[focus] || {}, tip = it.hint || (menu.kind === 'target' || menu.kind === 'itemFoe' ? '選對象（也可以直接點敵人）' : menu.kind === 'ally' || menu.kind === 'allySkill' ? '選要給誰（也可以直接點場上的人）' : menu.kind === 'items' ? '選道具' : menu.kind === 'skills' ? '選招式' : '');
+-  skin.wood(X0 - 16, y - 84, X1 - X0 + 32, 84 + (two ? h * 2 + 10 : h) + 30, { studs: false }); skin.paper(X0, y - 72, X1 - X0, 46); c.fillStyle = d.color; c.fillRect(X0 + 8, y - 64, 6, 30);
++  skin.wood(X0 - 16, y - 84, X1 - X0 + 32, 84 + h * rows + 10 * (rows - 1) + 30, { studs: false }); skin.paper(X0, y - 72, X1 - X0, 46); c.fillStyle = d.color; c.fillRect(X0 + 8, y - 64, 6, 30);
+   text(d.name, X0 + 26, y - 39, { px: 28, w: 900, fam: SERIF, col: INK }); const nw = mw(d.name, 28, 900, SERIF); if (!LEAN) text(d.job, X0 + 36 + nw, y - 40, { px: 18, w: 700, col: INK2 }); const jw = LEAN ? -26 : mw(d.job, 18);
+   text(fit(tip, X1 - X0 - nw - jw - 90, 20, 700), X0 + 62 + nw + jw, y - 40, { px: 20, w: 700, col: INK });
+-  menu.items.forEach((m, i) => button(x0 + (i % per) * (w + gap), y + (two && i >= per ? h + 10 : 0), w, h, LEAN && menu.kind === 'root' && (m.label === '防禦' || (m.label === '道具' && m.off) || (m.label === '奧義' && m.off && String(m.sub).startsWith('氣勢'))) ? { ...m, sub: '' } : m, i === focus, i));
++  menu.items.forEach((m, i) => button(x0 + (i % per) * (w + gap), y + Math.floor(i / per) * (h + 10), w, h, LEAN && menu.kind === 'root' && (m.label === '防禦' || (m.label === '道具' && m.off) || (m.label === '奧義' && m.off && String(m.sub).startsWith('氣勢'))) ? { ...m, sub: '' } : m, i === focus, i));
+   // 教學便條講到哪個指令，就把那顆按鈕框起來閃幾秒（便條在右上角，按鈕在右下角，不然對不起來）
+   if (tipNow && menu.kind === 'root' && TIP_BTN[tipNow.key] && performance.now() - tipNow.t < 7000) { const i = menu.items.findIndex(m => m.label === TIP_BTN[tipNow.key] && !m.off); if (i >= 0) { const bx = x0 + (i % per) * (w + gap), by = y + (two && i >= per ? h + 10 : 0), k = .5 + .5 * Math.sin(performance.now() / 160); c.save(); c.strokeStyle = `rgba(226,176,74,${.45 + .55 * k})`; c.lineWidth = 6; c.strokeRect(bx - 5 - k * 3, by - 5 - k * 3, w + 10 + k * 6, h + 10 + k * 6); c.restore(); } }
+   if (LEAN) { iconBtn(28, 140, 'conf'); iconBtn(132, 140, 'panel'); iconBtn(236, 140, 'spd'); if (R.canSense(state)) eyeBtn(340, 140); } else { toggle('設定', 28, 140, 'conf', 150, 96); toggle('隊伍・道具', 186, 140, 'panel', 224, 96); toggle(`速度 ×${SPEEDS[PREF.spd || 0]}`, 418, 140, 'spd', 210, 96); if (R.canSense(state)) eyeBtn(636, 140); } if (!LEAN) { text(`第 ${run.floor + 1}／${R.MAP.length} 站`, 34, 268, { px: 24, w: 700, col: CREAM, stroke: 'rgba(20,10,4,.8)', sw: 5 }); const bs = run.roster.filter(h => h !== 'vivi' && !R.HEROES.includes(h)); if (bs.length) text('候補　' + bs.map(h => `${DEFS[h].name} ${run.hp[h] > 0 ? `${run.hp[h]}／${R.STAT[h].hp}` : '倒下'}`).join('　'), 34, 302, { px: 24, w: 700, col: CREAM, stroke: 'rgba(20,10,4,.8)', sw: 5 }); }
+@@ -1388,7 +1388,7 @@
+     // 字
+     let px = 48; while (px > 30 && mw(it.label, px, 900, SERIF) + it.label.length * 4 > CWd - 50) px -= 2; text(it.label, x + CWd / 2, y + AH + 84, { px, w: 900, fam: SERIF, align: 'center', col: INK, ls: 4 }); let ty = y + AH + 104;
+     if (it.tag) { for (const tl of tagLines(it.tag, CWd - 56)) { text(tl, x + CWd / 2, ty + 16, { px: 20, w: 900, align: 'center', col: RED, ls: 2 }); ty += 28; } ty += 2; } c.fillStyle = RED; c.fillRect(x + CWd / 2 - 60, ty + 2, 120, 4); ty += 16;
+-    const lp = it.big ? 28 : CWd >= 440 ? 25 : 23,      /* 11/24：卡片內文從 21 放大（手機上 21 太小） */ all = it.lines.filter(Boolean).flatMap(s => { const w0 = mw(s, lp, 700); return s.startsWith('◆') && w0 > CWd - 64 && w0 * 17 / lp <= CWd - 64 ? [{ s, px: Math.floor(lp * (CWd - 64) / w0) }] : wrap(s, CWd - 64, lp).map(q => ({ s: q, px: lp })); }), lh = it.big ? 40 : all.length * (lp + 7) > y + CH - 30 - ty ? lp + 3 : lp + 7, maxR = Math.floor((y + CH - 30 - ty) / lh), rows = all.slice(0, maxR); if (all.length > maxR && rows.length) rows[rows.length - 1] = { ...rows.at(-1), s: rows.at(-1).s.slice(0, -1) + '…' };
++    const lp = it.big ? 28 : CWd >= 440 ? 25 : 23,      /* 11/24：卡片內文從 21 放大（手機上 21 太小） */ all = it.lines.filter(Boolean).flatMap(s => { const w0 = mw(s, lp, 700); return (s.startsWith('◆') && w0 > CWd - 64 && w0 * 17 / lp <= CWd - 64) || (s.startsWith('★') && w0 > CWd - 64 && w0 * 21 / lp <= CWd - 64) /* 六張卡時「★ 拿手招：效果 ＋25%」只多出幾個像素：縮一點，不要讓「%」自己掉到下一行 */ ? [{ s, px: Math.floor(lp * (CWd - 64) / w0) }] : wrap(s, CWd - 64, lp).map(q => ({ s: q, px: lp })); }), lh = it.big ? 40 : all.length * (lp + 7) > y + CH - 30 - ty ? lp + 3 : lp + 7, maxR = Math.floor((y + CH - 30 - ty) / lh), rows = all.slice(0, maxR); if (all.length > maxR && rows.length) rows[rows.length - 1] = { ...rows.at(-1), s: rows.at(-1).s.slice(0, -1) + '…' };
+     rows.forEach((r, k) => text(r.s, it.big ? x + CWd / 2 : x + 32, ty + 30 + k * lh, { px: r.px, w: 700, align: it.big ? 'center' : 'left', col: r.s.startsWith('奧義') ? INK : r.s.startsWith('★') ? '#1f6a5c' : INK2 }));
+     if (on && !menu.wide) skin.stamp('選這個', x + CWd - 78, y + AH + 2, -.12, 20); if (off) skin.stamp('現在不行', x + CWd / 2, y + CH - 62, -.08, 26); c.restore(); });
+   { const bi = menu.items.findIndex(it => it.nav); if (bi >= 0) sheetBtn(menu.items[bi].label, Math.max(20, x0 - 26), 84, 250, 88, bi, false); }
+--- a/tools/tests/c2test.mjs	2026-12-10 20:17:25
++++ b/tools/tests/c2test.mjs	2026-12-10 20:17:25
+@@ -11,7 +11,7 @@
+ // 屬性鎖
+ s = mk('boss', 'office'); s.rand = () => .5;
+ { while (!s.charging) r = R.enemyTurn(s, 'boss'); ok(r.kind === 'charge' && r.locks && r.locks.length === 3, `蓄力出鎖 ${r.locks}`); const L0 = s.locks.slice(), it = R.intent(s, 'boss'); ok(it.locks.length === 3 && it.lockN === 3, '意圖有鎖'); ok(!R.guarded(s), '總經理不再護衛（v0.48）');
+-  const who = t => ['kui', 'kevin', 'mi', 'jie'].find(h => R.ATK_TYPE[h] === t) ; const a = who(L0[0]); r = R.doAttack(s, a, 'boss'); ok(!r.hits[0].guard && r.hits[0].lock === 2, `打得到、也能拆鎖（${a} 用 ${L0[0]}）還剩 ${r.hits[0].lock}`); r = R.doAttack(s, a, 'boss'); ok(s.locks.length === (L0.filter(t => t === L0[0]).length > 1 ? 1 : 2), '同屬性再打不會多拆（除非鎖重複）');
++  const who = t => ['kui', 'kevin', 'mi', 'jie'].find(h => R.ATK_TYPE[h] === t), t0 = L0.find(t => who(t)), a = who(t0); r = R.doAttack(s, a, 'boss'); ok(!r.hits[0].guard && r.hits[0].lock === 2, `打得到、也能拆鎖（${a} 用 ${t0}）還剩 ${r.hits[0].lock}`); r = R.doAttack(s, a, 'boss'); ok(s.locks.length === (L0.filter(t => t === t0).length > 1 ? 1 : 2), '同屬性再打不會多拆（除非鎖重複）');      // 鎖抽到招式才有的屬性（Kevin 的火）就挑普攻打得出來的那一個來拆
+   const hp0 = s.hp.kui; r = R.enemyTurn(s, 'boss'); ok(r.kind === 'bossUlt' && r.opened >= 1 && Math.abs(r.pow - (1 - .25 * r.opened)) < 1e-9, `大招威力 ${r.pow}（拆 ${r.opened} 個）`); ok(s.locks === null, '放完鎖清掉'); }
+ // 全拆：取消＋理虧
+ s = mk('audit', 'office'); s.rand = () => .5;
+--- a/tools/tests/m2test.mjs	2026-12-10 20:17:25
++++ b/tools/tests/m2test.mjs	2026-12-10 20:17:25
+@@ -4,7 +4,7 @@
+ // 每個人都有 4～5 招、被動、普攻附帶
+ for (const id of R.ALL) { const n = R.SKILLS[id].length; if (!(n >= (id === 'vivi' ? 3 : 4) && R.PASSIVE[id] && (id === 'vivi' || R.RIDER[id]))) ok(false, `${id} 招式 ${n}`); }
+ ok(new Set(Object.values(R.SKILLS).flat().map(k => k.key)).size === Object.values(R.SKILLS).flat().length, `招式代號不重複，共 ${Object.values(R.SKILLS).flat().length} 招`);
+-{ const run = R.newRun(R.mulberry(1), 'jie', 'burn'); ok(run.skills.jie.join() === 'burn,sanitize' && R.unlearned(run).length === 3, `阿傑開局兩招 ${run.skills.jie}，還有 ${R.unlearned(run).length} 招可學`); }
++{ const run = R.newRun(R.mulberry(1), 'jie', 'burn'); ok(run.skills.jie.join() === 'burn,sanitize' && R.unlearned(run).length === 4, `阿傑開局兩招 ${run.skills.jie}，還有 ${R.unlearned(run).length} 招可學`); }
+ // 每一招都跑得動（對每種目標各放一次），不丟例外
+ for (const team of [['kevin', 'mi', 'jie'], ['yan', 'heilun', 'cha'], ['qiang', 'senpai', 'wu'], ['you', 'fairy', 'zhe'], ['an', 'xu', 'vivi']]) for (const id of ['kui', ...team]) for (const k of R.SKILLS[id]) { s = mk('chief', team); for (const h of R.FRONT) { s.hp[h] = Math.round(R.STAT[h].hp * .5); s.sp[h] = Math.round(R.STAT[h].sp * .5); } s.sp[id] = R.STAT[id].sp;
+   try { const tg = k.target === 'foe' ? 'boss' : k.target === 'ally' ? R.allyTargets(s, id, k)[0] : undefined; if (k.target === 'ally' && !tg) continue; r = R.doSkill(s, id, k.key, tg); if (!(r.kind === 'skill' && Number.isFinite(s.sp[id]) && Number.isFinite(s.mo) && Object.values(s.hp).every(Number.isFinite))) ok(false, `${id}.${k.key} 結果怪怪的`); } catch (e) { ok(false, `${id}.${k.key} 丟例外：${e.message}`); } }
+--- a/tools/tests/run.sh	2026-12-10 20:17:25
++++ b/tools/tests/run.sh	2026-12-10 20:17:25
+@@ -4,0 +5 @@
++echo "── c2skills"; node tools/tests/c2skills.mjs | grep -v '^OK'      # 內容更新 2：新招式與新合體技
+--- a/tools/tests/c2skills.mjs	1970-01-01 08:00:00
++++ b/tools/tests/c2skills.mjs	2026-12-10 20:17:25
+@@ -0,0 +1,100 @@
++// 內容更新 2：十五個新招式（NEW_SKILLS3）與八組新合體技，每一個真的放一次。node tools/tests/c2skills.mjs
++import * as R from '../../js/rules.js';
++let bad = 0, n = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } };
++const NEW = { kui: 'tableflip', jie: 'seenzone', kevin: 'firewall', mi: 'thankyou', yan: 'uninvite', heilun: 'namecard', cha: 'gossip', qiang: 'unbox', senpai: 'frozen', wu: 'poppers', you: 'passpot', fairy: 'cheese', xu: 'bitter', zhe: 'spill', an: 'citation' };
++const NEW_U = ['u_rush', 'u_intern', 'u_medkit', 'u_ship', 'u_lottery', 'u_room', 'u_squat', 'u_ball'];
++// 一場四個人的戰鬥：主角小葵（或阿傑）加指定的同事，不夠四個用 Kevin、小米補
++const mk = (ids, starter = 'kui') => { const run = R.newRun(R.mulberry(11), starter, starter === 'kui' ? 'draft' : 'burn', 'office'); for (const h of [...ids, 'kevin', 'mi', 'heilun']) if (run.roster.length < 4) R.join(run, h); run.skills[starter] = R.SKILLS[starter].map(k => k.key); R.prepare(run); return run; };
++const fight = (run, stage = 'chief') => { const f = R.MAP.findIndex(fl => fl.some(nd => nd.stage === stage || (nd.pool || []).includes(stage))); run.floor = f; run.node = R.MAP[f].find(nd => nd.stage === stage || (nd.pool || []).includes(stage)); if (run.node.pool) run.alt[run.node.stage] = stage; const s = R.newState(run); R.startRound(s); return s; };
++const minions = s => R.MINIONS.filter(m => R.alive(s, m)), tough = s => { for (const m of minions(s)) s.hp[m] = 60000; };      // 小兵血灌滿，打完還站著才看得到附帶效果
++const dirty = (s, h) => { s.smoke[h] = 'ma'; s.hmark[h] = 2; }, clean = (s, h) => !s.smoke[h] && !(s.hmark[h] > 0);
++const keys = Object.values(R.SKILLS).flat().map(k => k.key), others = [...Object.keys(R.ITEMS), ...Object.keys(R.UPGRADES)];
++
++// ---------- 資料格式 ----------
++ok(Object.keys(NEW).length === 15, '十五個人各一招');
++for (const id in NEW) { const k = R.SKILLS[id].find(x => x.key === NEW[id]); ok(!!k, `${id} 有 ${NEW[id]}`); if (!k) continue;
++  ok(keys.filter(x => x === k.key).length === 1 && !others.includes(k.key), `${k.key} 的 key 不重複`);
++  ok(k.name && k.name.length <= 7 && Number.isInteger(k.sp) && k.sp > 0 && k.note && k.desc && Array.isArray(k.fx) && k.fx.length, `${k.key} 欄位齊全、名字七個字以內`);
++  ok(['foe', 'all', 'self', 'party', 'ally'].includes(k.target) && (k.target !== 'ally' || ['any', 'other', 'hurt', 'sp', 'down'].includes(k.ally)), `${k.key} 的對象`);
++  ok(!!k.type === k.fx.some(x => x[0] === 'dmg') && (!k.type || R.TYPES[k.type]), `${k.key}：攻擊招才有屬性`);
++  { const src = R.SKILLS[id].find(x => x.key === k.ic); ok(src && !src.ic && src.key !== k.key, `${k.key} 借的圖示 ${k.ic} 是同一個人的舊招式`); }
++  ok(!/[—─]|──/.test(k.name + k.note + k.desc), `${k.key} 的文字沒有破折號`);
++  ok(R.SKILLS[id].at(-1).key === k.key, `${k.key} 排在最後（主角學招的順序不變）`); }
++ok(R.backOk('fairy', 'cheese') && !R.backOk('cha', 'gossip') && !R.backOk('wu', 'poppers'), '後排：鼠仙女的新招可以用，茶茶、小蝶的是攻擊招不行');
++
++// ---------- 每一招真的放一次 ----------
++const cast = (id, pre, target, stage) => { const run = mk([id], id === 'jie' ? 'jie' : 'kui'), s = fight(run, stage), k = R.SKILLS[id].find(x => x.key === NEW[id]); tough(s); s.mo = 0; if (pre) pre(s);
++  const t = typeof target === 'function' ? target(s) : target, sp0 = s.sp[id], cost = R.spCost(s, id, k); ok(R.knows(s, id, k.key) && R.skillOk(s, id, k), `${k.key} 放得出來`);
++  let pv; try { pv = R.preview(s, id, k.target === 'ally' || k.target === 'self' || k.target === 'party' ? minions(s)[0] : t || minions(s)[0], k.key); } catch (e) { ok(false, `${k.key} 預估出錯 ${e.message}`); }
++  ok(k.type ? pv > 0 : pv === null, `${k.key} 的傷害預估（${pv}）`);
++  let r; try { r = R.doSkill(s, id, k.key, t); } catch (e) { ok(false, `${k.key} 出錯 ${e.message}`); return {}; }
++  ok(r && r.kind === 'skill' && r.key === k.key, `${k.key} 回傳結果`); ok(cost === k.sp && r.sp === s.sp[id] && s.sp[id] < sp0 && s.sp[id] <= sp0 - cost + 10, `${k.key} 扣 SP ${k.sp}（${sp0} → ${s.sp[id]}；被動可能回一點）`);
++  if (k.type) ok(r.hits.some(h => h && !h.guard && h.v > 0 && h.type === k.type), `${k.key} 有打到、屬性是${R.TYPES[k.type]}`);
++  if (k.target === 'all') ok(minions(s).every(m => r.hits.some(h => h.dst === m && h.v > 0)), `${k.key} 每一隻小兵都打到`);
++  return { s, r, k }; };
++const m0 = s => minions(s)[0], bossOnly = s => { for (const m of R.MINIONS) s.hp[m] = 0; s.shield = 8; s.broken = false; }, chipped = (s, shs) => s.broken || s.shield <= 8 - shs.reduce((a, x) => a + x - (s.L.firm ? 1 : 0), 0);      // shs＝每一下寫明削幾點
++{ const { s, r } = cast('kui', s => { s.hp.kui = 1000; }, m0); ok(s && s.hp.kui === 1400, `我真的會翻桌：自己回 400（${s && s.hp.kui}）`); }
++{ const { s } = cast('jie', s => dirty(s, 'jie')); ok(s && s.evade.jie && clean(s, 'jie'), '已讀不回：閃過下一擊、解除異常'); }
++{ const { s } = cast('kevin', s => { s.ward.kevin = 0; }); ok(s && s.ward.kevin >= 600, `防火牆全開：自己護盾 600（${s && s.ward.kevin}）`); }
++{ const { s, r } = cast('mi', s => { for (const h of R.FRONT) s.hp[h] = 1000; }); ok(s && R.FRONT.every(h => s.hp[h] === 1250) && (r.heals || []).length === 4, '感謝您的來電：前排全員回 250'); }
++{ const { s } = cast('yan', null, m0); ok(s && s.stun[m0(s)], '這場你不用來：小兵暈眩'); }
++{ const { s } = cast('yan', bossOnly, 'boss'); ok(s && chipped(s, [3]), `這場你不用來：打頭目多削底氣（剩 ${s && s.shield}）`); }
++{ const { s, r } = cast('heilun'); ok(s && s.mo >= 10 + R.MO.skill && (r.fxs || []).some(x => x.t === 'mo' && x.v === 10), `名片先發一輪：氣勢多 10（${s && s.mo}）`); }
++{ const { s, r } = cast('cha', null, m0); ok(s && s.burn[m0(s)] >= 2 && r.burns && r.burns.length === 1, '剛出爐的八卦：灼燒兩回合'); }
++{ const { s, r } = cast('qiang', null, m0); ok(s && s.mark[m0(s)] > 0 && r.marked, '開箱驗貨：標記'); }
++{ const { s, r } = cast('senpai'); ok(s && minions(s).every(m => s.atkDown[m] > 0 && Math.abs(s.downK[m] - .15) < 1e-9) && r.down, '這幾筆先凍結：每一隻攻擊力下降一成五'); }
++{ const { s, r } = cast('wu'); ok(s && minions(s).every(m => s.burn[m] >= 1) && r.burns, '尾牙拉炮：每一隻都灼燒'); }
++{ const { s } = cast('you'); ok(s && s.evade.you, '這鍋大家分：自己閃過下一擊'); }
++{ const { s, r } = cast('fairy', s => { s.hp.kui = 1000; dirty(s, 'kui'); }, 'kui'); ok(s && s.hp.kui === 1900 && clean(s, 'kui') && (r.heals || []).length === 1, `起司分你一塊：回 900、解除異常（${s && s.hp.kui}）`); }
++{ const { s } = cast('xu', null, m0); const p = s && s.poison[m0(s)]; ok(p && p.n === 3 && p.v === Math.round(R.STAT.xu.atk * .3 * s.run.atk), `這帖比較苦：中毒三回合（每回合 ${p && p.v}）`); }
++{ const { s } = cast('zhe', null, m0); ok(s && s.atkDown[m0(s)] > 0 && Math.abs(s.downK[m0(s)] - .2) < 1e-9, '啊，咖啡灑了：攻擊力下降兩成'); }
++{ const { s } = cast('an', bossOnly, 'boss'); ok(s && chipped(s, [2]), `這樣要開單喔：多削底氣（剩 ${s && s.shield}）`); }
++// 拿手招（＋）版：效果 ＋25%、SP －20%
++{ const run = mk(['fairy']); R.applyTrain(run, 'fairy', 'cheese'); const s = fight(run), k = R.SKILLS.fairy.find(x => x.key === 'cheese'); s.hp.kui = 1000; R.doSkill(s, 'fairy', 'cheese', 'kui'); ok(R.spCost(s, 'fairy', k) === Math.ceil(34 * .8) && s.hp.kui === 1000 + Math.round(900 * 1.25), `起司分你一塊＋：回 1125、SP 28（${s.hp.kui}）`); }
++// 站後排的鼠仙女也能用新招
++{ const run = mk(['fairy', 'kevin', 'mi', 'heilun']); ok(R.setBack(run, 'fairy'), '鼠仙女排到後排'); const s = fight(run), k = R.SKILLS.fairy.find(x => x.key === 'cheese'); s.hp.kui = 1000; ok(s.back === 'fairy' && R.skillOk(s, 'fairy', k), '後排的鼠仙女可以用起司'); R.doSkill(s, 'fairy', 'cheese', 'kui'); ok(s.hp.kui === 1900, '後排補得到前排'); }
++
++// ---------- 合體技 ----------
++ok(R.UNITES.length === 19 && new Set(R.UNITES.map(U => U.key)).size === 19 && NEW_U.every(k => R.UNITES.some(U => U.key === k)), '合體技十九組、key 不重複');
++ok(new Set(R.UNITES.map(U => U.who.slice().sort().join('+'))).size === R.UNITES.length, '沒有重複的配對');
++for (const id of R.ALL) { const n = R.SKILLS[id].length + R.UNITES.filter(U => U.who.includes(id)).length; ok(n <= 8, `${id} 的招式加合體技 ${n} 個（人物頁排得下八個）`); }
++const unite = (key, pre, target) => { const U = R.UNITES.find(x => x.key === key), run = mk(U.who), s = fight(run); tough(s); s.mo = 0; if (pre) pre(s);
++  ok(U.who.length === 2 && U.sp.length === 2 && U.name && U.note && U.desc && !/[—─]/.test(U.name + U.note + U.desc) && (U.target === 'foe' || U.target === 'all' ? !!R.TYPES[U.type] : !U.type), `${key} 欄位`);
++  ok(U.who.every(h => R.unitesOf(h).includes(U)) && U.who.every(h => R.uniteOk(s, h, U)), `${key}：兩個人都可以發動`);
++  const t = typeof target === 'function' ? target(s) : target, sp0 = U.who.map(h => s.sp[h]), back = U.fx.filter(x => x[0] === 'sp' && x[1] === 'party').reduce((a, x) => a + x[2], 0); s.queue = s.queue.filter(q => q !== U.who[0]); let r; try { r = R.doUnite(s, U.who[0], key, t); } catch (e) { ok(false, `${key} 出錯 ${e.message}`); return {}; }
++  ok(r && r.kind === 'unite' && U.who.every((h, i) => R.uniteCost(s.run, U, i) === U.sp[i] && s.sp[h] === Math.min(R.STAT[h].sp, sp0[i] - U.sp[i] + back)), `${key} 兩人各扣 SP ${U.sp.join('／')}（${U.who.map((h, i) => sp0[i] + '→' + s.sp[h])}）`);
++  ok(!s.queue.includes(U.who[1]) && !R.uniteOk(s, U.who[1], U), `${key} 放完夥伴這回合的行動也用掉`);
++  if (U.type) { ok(r.hits.filter(h => h && !h.guard && h.v > 0 && h.type === U.type).length >= 2, `${key} 兩下都有打到、屬性是${R.TYPES[U.type]}`); const sum = U.fx.filter(x => x[0] === 'dmgBy').reduce((a, x) => a + x[2], 0); ok(U.target === 'foe' ? sum >= 4.0 && sum <= 4.4 : sum >= 3.0 && sum <= 3.4, `${key} 合計倍率 ${sum.toFixed(1)}`); }
++  return { s, r, U }; };
++{ const { s, r } = unite('u_rush', null, m0); ok(s && s.mo >= 20 + R.MO.skill * 2 && new Set(r.hits.map(h => h.by)).size === 2, `客戶說明天要：兩人各一下、氣勢多 20（${s && s.mo}）`); }
++{ const { s } = unite('u_rush', bossOnly, 'boss'); ok(s && chipped(s, [1, 3]), `客戶說明天要：打頭目多削底氣（剩 ${s && s.shield}）`); }
++{ const { s, r } = unite('u_intern', null, m0); const hz = r.hits.find(h => h.by === 'zhe'), hy = r.hits.find(h => h.by === 'you'); ok(s && hz && hy && hz.v > hy.v * 2 && s.burn[m0(s)] >= 2, '這個給實習生做：阿哲打得重、老油條補一下、灼燒'); }
++{ const { s, r } = unite('u_medkit', s => { s.hp.kui = 0; s.hp.kevin = 1000; dirty(s, 'kevin'); }); ok(s && s.hp.kui === Math.round(R.STAT.kui.hp * .35) + 800 && s.hp.kevin === 1800 && clean(s, 'kevin') && r.heals.some(h => h.revive), `急救箱在櫃檯：倒下的人復活再回 800（小葵 ${s && s.hp.kui}）`); }
++{ const { s } = unite('u_medkit', s => { s.hp.kui = 500; }); ok(s && s.hp.kui === 500 + Math.round(R.STAT.kui.hp * .35) + 800, `急救箱在櫃檯：沒人倒下就替傷最重的回三成五（小葵 ${s && s.hp.kui}）`); }
++{ const { s, r } = unite('u_ship'); ok(s && minions(s).every(m => r.hits.filter(h => h.dst === m && h.v > 0).length === 2 && s.atkDown[m] > 0), '這批今天要出貨：每一隻吃兩下、攻擊力下降'); }
++{ const { s, r } = unite('u_lottery', s => { s.hp.wu = 100; s.hp.you = 100; s.sp.kui = 0; s.sp.kevin = 0; }); ok(s && s.hp.wu === 100 + Math.round(R.STAT.wu.hp * .3) && s.hp.you === 100 + Math.round(R.STAT.you.hp * .3) && s.sp.kui === 30 && s.sp.kevin === 30 && s.mo >= 30 + R.MO.skill * 2, `尾牙抽獎有內定：兩人回三成、其他人 SP +30、氣勢 +30（${s && [s.hp.wu, s.hp.you, s.sp.kui, s.mo]}）`); }
++{ const { s } = unite('u_room', null, m0); ok(s && s.stun[m0(s)], '會議室幫你訂了：小兵暈眩'); }
++{ const { s } = unite('u_room', bossOnly, 'boss'); ok(s && chipped(s, [1, 3]), `會議室幫你訂了：打頭目多削底氣（剩 ${s && s.shield}）`); }
++{ const { s } = unite('u_squat', s => { s.ward = {}; dirty(s, 'kui'); }); ok(s && s.ward.kui >= 900 && s.ward.an >= 900 && s.ward.qiang >= 2200 && s.guardian === 'qiang' && clean(s, 'kui'), `搬重物先蹲下：全員護盾、阿強 2200 並吸引攻擊（${s && [s.ward.kui, s.ward.qiang]}）`); }
++{ const { s } = unite('u_ball', s => { for (const h of R.FRONT) { s.hp[h] = 1000; s.sp[h] = Math.min(s.sp[h], 90); } }); ok(s && R.FRONT.every(h => s.hp[h] === 1800 && s.regen[h] && s.regen[h].v === 300 && s.regen[h].n === 3) && s.sp.kui === 120 && s.sp.wu === 90 - 44 + 30 && s.sp.fairy === 90 - 58 + 30, `舞會到十二點：全員回 800、再生、SP +30（小葵 SP ${s && s.sp.kui}）`); }
++// 夥伴先動過、SP 不夠、倒下：放不出來
++{ const U = R.UNITES.find(x => x.key === 'u_room'), s = fight(mk(U.who)); s.queue = s.queue.filter(q => q !== 'zhe'); ok(!R.uniteOk(s, 'yan', U), '夥伴這回合動過了就不能放'); }
++{ const U = R.UNITES.find(x => x.key === 'u_room'), s = fight(mk(U.who)); s.sp.zhe = U.sp[1] - 1; ok(!R.uniteOk(s, 'yan', U), '夥伴 SP 不夠就不能放'); s.sp.zhe = 200; s.hp.zhe = 0; ok(!R.uniteOk(s, 'yan', U), '夥伴倒下就不能放'); }
++// 站後排的小蝶也能一起放
++{ const run = mk(['wu', 'fairy', 'kevin', 'mi']); R.setBack(run, 'wu'); const s = fight(run), U = R.UNITES.find(x => x.key === 'u_ball'); ok(s.back === 'wu' && R.uniteOk(s, 'fairy', U) && R.uniteOk(s, 'wu', U), '小蝶站後排，舞會到十二點照樣能放'); let r; try { r = R.doUnite(s, 'fairy', 'u_ball'); } catch (e) { ok(false, '後排合體技出錯 ' + e.message); } ok(r && r.kind === 'unite', '後排合體技放得出來'); }
++
++// ---------- 主角學招：招式變六招之後 ----------
++for (const st of ['kui', 'jie']) { const run = R.newRun(R.mulberry(5), st, R.SKILLS[st][0].key, 'office'); R.prepare(run);
++  ok(run.skills[st].length === 2 && R.unlearned(run).length === 4 && R.unlearned(run).at(-1) === NEW[st], `${st} 開局會兩招、還有四招沒學，新招排最後`);
++  for (let i = 0; i < 4; i++) R.applyUpgrade(run, 'learn'); ok(run.skills[st].length === 6 && new Set(run.skills[st]).size === 6 && !R.unlearned(run).length, `${st} 學滿六招、沒有重複`);
++  R.applyUpgrade(run, 'learn'); ok(run.skills[st].length === 6, `${st} 學滿之後再學不會多出東西`);
++  const back = R.loadRun(JSON.parse(JSON.stringify(R.saveRun(run))), R.mulberry(1)); ok(back && back.run.skills[st].includes(NEW[st]), `${st} 新招存檔讀回來還在`); }
++// 打贏第二、第四場各學一招：照順序學，新招不會插隊
++{ const run = R.newRun(R.mulberry(7), 'kui', 'draft', 'office'); R.prepare(run); const got = [];
++  for (let i = 0; i < 5; i++) { run.floor = 0; run.node = R.MAP[0][0]; run.path = [0]; const s = R.newState(run); for (const f of R.foes(s)) s.hp[f] = 0; s.over = 'win'; R.endStage(s, run); if (run.lastLearn) got.push(run.lastLearn); }
++  ok(got.join() === 'counter,sweep' && R.unlearned(run).join() === 'backup,tableflip', `邊打邊學的兩招照舊（${got}），剩下 ${R.unlearned(run)}`); }
++// 過關獎勵的「學新招」：抽得到新招，學了就不再出現
++{ let seen = 0; for (let i = 0; i < 300 && !seen; i++) { const run = R.newRun(R.mulberry(900 + i), 'kui', 'draft', 'office'); R.join(run, 'kevin'); R.prepare(run); run.floor = 1; run.node = R.MAP[1][0]; run.path = [0, 0]; const rw = R.offerReward(run), j = rw.opts.findIndex(o => o.t === 'learn' && o.key === 'tableflip'); if (j >= 0) { seen++; const msg = R.applyReward(run, j); ok(run.skills.kui.includes('tableflip') && /我真的會翻桌/.test(msg) && !R.unlearned(run).includes('tableflip'), '過關獎勵學會新招'); } } ok(seen === 1, '過關獎勵抽得到新招'); }
++// 舊存檔（同事還沒有新招）照樣讀得回來
++{ const run = mk(['yan']); const d = JSON.parse(JSON.stringify(R.saveRun(run))); d.skills.yan = d.skills.yan.filter(k => k !== 'uninvite'); const back = R.loadRun(d, R.mulberry(1)); ok(back && !back.run.skills.yan.includes('uninvite') && back.run.skills.yan.length === 4, '舊存檔讀得回來（那一輪的同事沒有新招）'); }
++console.log(bad ? `有 ${bad} 項沒過（共 ${n} 項）` : `全部通過（${n} 項）`); if (bad) process.exitCode = 1;

@@ -54,9 +54,17 @@ export const ITEMS = {
   notice: { name: '散會通知', note: '小兵暈眩，頭目底氣 -2', stun: true, stunSh: 2, cat: '干擾', rare: 2, price: null, aim: 'foe' },
   stamp: { name: '主管紅章', note: '標記三回合，底氣 -1', mark: 3, sh: 1, cat: '干擾', rare: 2, price: null, aim: 'foe' },
   tonic: { name: '提神飲料', note: '氣勢 +25', mo: 25, cat: '特殊', rare: 2, price: null, aim: 'team' },
-  usb: { name: '救援隨身碟', note: '前排全員 SP +80，氣勢 +20', sp: 80, mo: 20, cat: '特殊', rare: 3, price: null, aim: 'party' } };
-export const ITEM_COMMON = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 1 && !['tea', 'coffee'].includes(k)), ITEM_RARE = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 2 && k !== 'bento');
-export const itemIcon = k => ['tea', 'coffee'].includes(k) ? null : k === 'bento' ? 'up_bento' : 'it_' + k;      // 奶茶、咖啡用 art/items/ 的圖；其他用 art/map/icons/it_<代號>.png
+  usb: { name: '救援隨身碟', note: '前排全員 SP +80，氣勢 +20', sp: 80, mo: 20, cat: '特殊', rare: 3, price: null, aim: 'party' },
+  // 第二批（12/10，design/content2/C_relics.md）。ic＝圖還沒畫，先借哪一個現有道具的圖（itemIcon）。
+  // 新的效果欄位：aim 'party' 的 hp／cleanse（前排全員補血、解除異常）、aim 'ally' 的 up（接下來幾次行動攻擊力 ＋25%）、aim 'foe' 的 delay（這回合排到最後才動）
+  sanitizer: { name: '乾洗手', note: '前排全員解除異常，各回復 400 HP', cleanse: true, hp: 400, cat: '輔助', rare: 1, price: 30, aim: 'party', ic: 'bandage' },
+  essence: { name: '雞精', note: '一人接下來三次行動攻擊力 +25%', up: 3, cat: '輔助', rare: 1, price: 30, aim: 'ally', ic: 'tonic' },
+  ticket: { name: '號碼牌', note: '一個敵人這回合最後才動，下一次行動傷害減三成', delay: true, down: [.3, 1], cat: '干擾', rare: 2, price: null, aim: 'foe', ic: 'notice' },
+  snackbox: { name: '下午茶點心盒', note: '前排全員各回復 1000 HP', hp: 1000, cat: '恢復', rare: 2, price: null, aim: 'party', ic: 'bag' },
+  aircon: { name: '冷氣遙控器', note: '全體 900 冰屬性傷害，下一次行動傷害減兩成', dmg: 900, type: 'ice', down: [.2, 1], cat: '攻擊', rare: 2, price: null, aim: 'foes', ic: 'coolpatch' },
+  shredder: { name: '碎紙機', note: '單體 4200 斬屬性傷害，底氣 -2', dmg: 4200, type: 'slash', sh: 2, cat: '攻擊', rare: 3, price: null, aim: 'foe', ic: 'knife' } };
+export const ITEM_COMMON = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 1 && !['tea', 'coffee'].includes(k)), ITEM_RARE = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 2 && k !== 'bento'), ITEM_SPECIAL = Object.keys(ITEMS).filter(k => ITEMS[k].rare === 3);
+export const itemIcon = k => ['tea', 'coffee'].includes(k) ? null : k === 'bento' ? 'up_bento' : 'it_' + ((ITEMS[k] && ITEMS[k].ic) || k);      // 奶茶、咖啡用 art/items/ 的圖；其他用 art/map/icons/it_<代號>.png
 // 招式：只花 SP。target：foe 選一個敵人、all 敵方全體、ally 選一個同伴、party 我方全體、self 自己
 // ally 的對象：hurt 受傷的人（預設）、other 自己以外、any 誰都可以、sp 自己以外 SP 沒滿的人。pierce＝無視小兵護衛與甩鍋
 const JIE_DOWN = .15;      // 阿傑的招式順便讓目標下一次行動的傷害降這麼多（11/21 使用者）
@@ -199,6 +207,16 @@ Object.assign(KINDS.tw_intern, { hype: true, note: '會幫受傷的敵人回血�
 Object.assign(KINDS.tw_knight, { selfWard: 450, note: '普通攻擊打他只有一半傷害；他每次攻擊完會替自己上 450 護盾。斬屬性的攻擊無視護盾' });
 Object.assign(KINDS.tw_auntie, { grudge: .25, note: '招式打她只有一半傷害，還會被記一筆：她下一次攻擊每筆多兩成五（最多兩筆）。改用普通攻擊' });
 Object.assign(KINDS.tw_smoker, { smoke2: true, note: '二手煙會多嗆到旁邊一個人：被嗆到的人下一次普通攻擊傷害減半。改用招式，或先打倒他' });
+// 尾牙篇（12/10，設計 design/party/）的一般敵人：行為沿用現有的幾種，名字和圖是新的。like＝沒有專屬圖時畫面拿誰頂著
+Object.assign(KINDS, {
+  party_crowd: { like: 'drone', name: '拱人上台組', hp: 1, atk: .9, spd: 200, weak: ['slash', 'dark'], late: true, move: '上去啦上去啦', note: '被他們點到的人，下一回合排到最後才動' },
+  party_ticket: { like: 'courier', name: '摸彩券糾察', hp: .75, atk: .75, spd: 330, weak: ['slash', 'fire'], drain: 25, move: '查票', note: '動作快，被他打中會扣 25 SP' },
+  party_guard: { like: 'knight', name: '全勤獎守門員', hp: 1.2, atk: 1.0, spd: 90, armor: .5, weak: ['blunt', 'dark'], move: '全勤重擊', note: '出勤很硬：普通攻擊打他只有一半傷害，用招式或奧義' },
+  party_senior: { like: 'smoker', name: '敬酒前輩', hp: 1.1, atk: .75, spd: 240, weak: ['ice', 'holy'], hexPoison: .04, move: '來，乾一杯', note: '被他敬到會宿醉（中毒）兩回合，每回合扣 4% HP；可以用「解除異常」清掉' },
+  party_cart: { like: 'knight', name: '冷盤推車手', hp: 1.1, atk: .9, spd: 160, weak: ['blunt', 'fire'], selfWard: 450, move: '借過，上菜', note: '每次送完菜就把鍋蓋蓋上：攻擊完替自己上 450 護盾。斬屬性的攻擊無視護盾' },
+  party_photo: { like: 'courier', name: '合照攝影師', hp: .8, atk: .75, spd: 300, weak: ['ice', 'holy'], hexMark: true, move: '看這邊，三二一', note: '被他框住的人特別上相也特別痛：受到的傷害多三成，行動兩次才解除' },
+});
+KINDS.sup_party = { ...KINDS.sup_office, like: 'sup_office', name: '紅包康樂股長', weak: ['fire', 'dark'], move: '發紅包' };
 export const packN = (s, id) => { const K = KINDS[s.kind[id]]; return K && K.pack ? MINIONS.filter(m => m !== id && alive(s, m) && s.kind[m] === s.kind[id]).length : 0; };
 // 地獄分公司的一般敵人：長得像原本那幾種，行為不一樣。
 // firstWard＝第一次行動先替自己上護盾；hexMark＝打中的人被「列管」（受到的傷害 +30%，到他行動兩次為止）；heavy＝每第幾次行動是 1.6 倍重擊；wardAlly＝每兩次行動有一次改成替同伴上護盾；hexPoison＝打中的人中毒兩回合（每回合扣這個比例的最大 HP）
@@ -315,8 +333,27 @@ export const STAGES = {
 // 頭目的弱點；locks＝蓄力時會不會出現「屬性鎖」（已經有自己蓄力機制的頭目不出）
 // 最終頭目的第二階段：血掉到一半時花一次行動變身（[台詞, 蓄力週期改成幾次行動一次, 攻擊力倍率]），順便把小兵叫回來
 const PHASE2 = { boss: ['叫你們主管出來！', 4, 1.15], hell_director: ['全員留下，沒有人可以走。', 3, 1.12], m_vivi: ['全員，不准下班。', 4, 1] };
-const BOSS_WEAK = { boss: ['holy', 'slash'], chief: ['fire', 'blunt'], audit: ['slash', 'fire'], parrot: ['ice', 'slash'], monkey: ['fire', 'holy'], pig: ['slash', 'dark'], tw_pot: ['blunt', 'ice'], tw_night: ['dark', 'ice'], tw_roof: ['fire', 'blunt'], hell_gate: ['blunt', 'holy'], hell_archive: ['fire', 'ice'], hell_director: ['slash', 'dark'], m_kevin: ['fire', 'dark'], m_fairy: ['slash', 'fire'], m_vivi: ['dark', 'blunt'] };
-const FIRM = ['chief', 'parrot', 'monkey', 'audit', 'pig', 'boss', 'tw_night', 'tw_roof', 'hell_gate', 'hell_archive', 'hell_director'];      // 重新設計過的頭目（v0.48 先一般行程六位）：拿掉了小兵護衛，改成底氣要打中弱點才削得動，不然四個人輪流普攻就能讓他一直理虧、完全不出手
+// ---- 尾牙篇（第五張地圖，12/10）。三位頭目各一條規則（跟 GPT 討論，design/party/gpt_a.md）：
+// toast＝續杯協理：每被普通攻擊打中一次（一個指令算一次）多一杯，每杯讓他下一次出手 ＋toast，最多三杯，出手後清空。所以普攻留給小兵，用招式打他。
+// spot＝安可才藝副總：蓄力時站在追光燈下，普攻、招式、奧義全部閃過（鎖也拆不了）；我方有人換人（接棒），或用攻擊道具打中他，追光燈就被搶走。
+// bonus＝加碼董事長：蓄力時送我方這麼多氣勢；大招出手那一刻我方氣勢還有 BONUS_MO 以上，大招加倍。所以要在大招前把氣勢花掉（放奧義）。
+export const BONUS_MO = 40, BONUS_K = 1.6, TOAST_MAX = 3, toastK = s => s.L && s.L.toast ? 1 + s.L.toast * (s.toast || 0) : 1;
+Object.assign(STAGES, {
+  party_intro: { name: '簽到處', sub: '名牌貼好，笑容準備', base: 'party_crowd', minions: ['ma', 'mb'], minion: { hp: 3400, atk: 330 }, boss: null },
+  party_lottery: { name: '摸彩券只能本人領', sub: '代領的請回去重排', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { mc: 'party_ticket' }, minion: { hp: 4200, atk: 350 }, boss: null },
+  party_bike: { name: '頭獎機車旁', sub: '機車旁邊不要站人', base: 'party_crowd', minions: ['ma', 'mb'], kinds: { ma: 'party_guard' }, minion: { hp: 4000, atk: 340 }, boss: null },
+  party_carts: { name: '冷盤推車陣', sub: '借過，後面還有三桌', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { ma: 'party_cart', mc: 'party_senior' }, minion: { hp: 4200, atk: 350 }, boss: null },
+  party_toast: { name: '續杯協理', sub: '今天不談公事，先談酒量', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { ma: 'party_senior', mb: 'party_cart', mc: 'sup_party' }, minion: { hp: 2800, atk: 330 },
+    boss: { id: 'party_toast', like: 'chief', name: '續杯協理', hp: 36000, spd: 200, spd2: 0, atk: 800, shield: 5, cycle: 4, guard: false, pot: false, toast: .2, ult: 820, text: { charge: '蓄力　杯子排成一列', atk: '乾啦', ult: '奧義　整桌乾啦', summon: '召喚　再叫一桌來敬', down: '這杯……算公傷嗎？' } } },
+  party_stage: { name: '誰把同事拱上去了', sub: '掌聲鼓勵，不准下來', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { mb: 'party_photo', mc: 'party_senior' }, minion: { hp: 5000, atk: 420 }, boss: null },
+  party_encore: { name: '安可才藝副總', sub: '沒人自願？那我點名囉', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { mb: 'party_photo', mc: 'sup_party' }, minion: { hp: 3600, atk: 360 },
+    boss: { id: 'party_encore', like: 'audit', name: '安可才藝副總', hp: 42000, spd: 230, spd2: 0, atk: 820, shield: 7, cycle: 4, guard: false, pot: false, spot: true, ult: 800, text: { charge: '蓄力　追光燈打過來', atk: '麥克風甩擊', ult: '奧義　安可到你會', summon: '召喚　下一組準備', down: '原來換人……真的比較好看。' } } },
+  party_line: { name: '合照封鎖線', sub: '攝影師說，再自然一點', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { ma: 'party_photo', mb: 'party_guard', mc: 'party_ticket' }, minion: { hp: 5600, atk: 460 }, boss: null },
+  party_chairman: { name: '加碼董事長', sub: '今天不談業績，獎項照業績', base: 'party_crowd', minions: ['ma', 'mb', 'mc'], kinds: { ma: 'party_ticket', mb: 'party_guard', mc: 'sup_party' }, minion: { hp: 3500, atk: 390 },
+    boss: { id: 'party_chairman', like: 'boss', name: '加碼董事長', hp: 68000, spd: 205, spd2: 0, atk: 980, shield: 9, cycle: 4, guard: false, pot: false, bonus: 20, ult: 900, text: { charge: '蓄力　我再加碼一點', atk: '摸彩籤橫掃', ult: '奧義　最後再加碼一點', summon: '召喚　工作人員都上來', down: '明年的預算……明年再說。' } } },
+});
+const BOSS_WEAK = { party_toast: ['ice', 'slash'], party_encore: ['blunt', 'dark'], party_chairman: ['fire', 'holy'], boss: ['holy', 'slash'], chief: ['fire', 'blunt'], audit: ['slash', 'fire'], parrot: ['ice', 'slash'], monkey: ['fire', 'holy'], pig: ['slash', 'dark'], tw_pot: ['blunt', 'ice'], tw_night: ['dark', 'ice'], tw_roof: ['fire', 'blunt'], hell_gate: ['blunt', 'holy'], hell_archive: ['fire', 'ice'], hell_director: ['slash', 'dark'], m_kevin: ['fire', 'dark'], m_fairy: ['slash', 'fire'], m_vivi: ['dark', 'blunt'] };
+const FIRM = ['chief', 'parrot', 'monkey', 'audit', 'pig', 'boss', 'tw_night', 'tw_roof', 'hell_gate', 'hell_archive', 'hell_director', 'party_toast', 'party_encore', 'party_chairman'];      // 重新設計過的頭目（v0.48 先一般行程六位）：拿掉了小兵護衛，改成底氣要打中弱點才削得動，不然四個人輪流普攻就能讓他一直理虧、完全不出手
 for (const st of Object.values(STAGES)) if (st.boss) { st.boss.weak = BOSS_WEAK[st.boss.id] || []; st.boss.firm = FIRM.includes(st.boss.id); st.boss.locks = !(st.boss.proj || st.boss.wok || st.boss.brag || st.boss.layers || st.boss.tally || st.boss.gates || st.boss.save); if (PHASE2[st.boss.id]) st.boss.p2 = PHASE2[st.boss.id]; }
 // 肉鴿路線（行程表）：一層一站，有兩個選項的那一層要選一邊走。
 // type：battle 戰鬥（打贏三選一強化）、rest 茶水間、gift 福委會（直接三選一）、recruit 招募（三個人選一個）、event 事件（EVENTS 抽一個，選一個選項）。rescue＝打贏救出一個夥伴。bonus＝打贏多拿的道具。
@@ -385,6 +422,23 @@ MAPS.hell = [
 export const supply = (run, nd) => { for (const k in nd.give || {}) run.items[k] += nd.give[k]; };
 // 頭目連戰（12/10 使用者要更多內容）：12 站、5 場頭目戰，其中三場可以選對手；沒有一般戰鬥、沒有事件。開局連招兩位同事、領一次福利，之後每打完一場頭目有一站可以休息、採買或招募。
 // 頭目從三張地圖借來（一般行程、台灣篇、地獄分公司），每場照樣給頭目級獎勵（保證一個核心）。RUSH_K＝這條路線敵人血與攻擊的倍率（照第幾站）：前面沒幾個強化要放水，後面核心多了要加壓
+// 尾牙篇：13 站三段（簽到處與摸彩區 → 宴會廳辦桌 → 舞台與後台）。三場關鍵戰各有兩個入口，打的是同一位，差在入場前的準備（pre：hp＝全員回復這個比例的 HP、sp＝回復這個比例的 SP、mo＝這一場開場氣勢多這麼多）
+const GATE = (stage, tag, icon, name, sub, pre) => ({ type: 'battle', stage, tag, icon, name, sub, pre });
+MAPS.party = [
+  [{ type: 'battle', stage: 'party_intro', tag: '戰鬥', icon: 'battle' }],
+  [N('recruit', '落單的跨部門同事', '招募', 'recruit', '三位同事選一位同行')],
+  [{ type: 'battle', stage: 'party_lottery', tag: '戰鬥', icon: 'battle' }, N('event', '摸彩區', '事件', 'event', '不知道會遇到什麼')],
+  [{ type: 'battle', stage: 'party_bike', tag: '救援', icon: 'rescue', rescue: true, sub: '打贏救出被抓去顧獎品的同事' }, N('shop', '臨時採購桌', '採買', 'shop', '道具半價、稀有道具、強化、特訓')],
+  [N('rest', '洗手間', '休息', 'rest', 'HP 回復一半　SP 補滿'), { type: 'battle', stage: 'party_carts', tag: '戰鬥', icon: 'battle' }],
+  [GATE('party_toast', '頭目', 'chief', '續杯協理・先墊胃', '入場前全員 HP 回復 15%', { hp: .15 }), GATE('party_toast', '頭目', 'chief', '續杯協理・先喝茶', '入場前全員 SP 回復三成', { sp: .3 })],
+  [N('gift', '保留的好菜', '福利', 'gift', '直接三選一強化'), N('event', '主桌旁邊', '事件', 'event', '不知道會遇到什麼')],
+  [{ type: 'battle', stage: 'party_stage', tag: '救援', icon: 'rescue', rescue: true, sub: '打贏救回被推上台的同事' }, N('recruit', '逃離表演名單的同事', '招募', 'hunt', '三位同事選一位同行')],
+  [N('shop', '桌邊補給推車', '採買', 'shop', '道具半價、稀有道具、強化、特訓'), N('rest', '側廳沙發', '休息', 'rest', 'HP 回復一半　SP 補滿')],
+  [GATE('party_encore', '菁英', 'elite', '安可才藝副總・幕後暖身', '入場前全員 SP 回復三成', { sp: .3 }), GATE('party_encore', '菁英', 'elite', '安可才藝副總・深呼吸', '入場前全員 HP 回復 15%', { hp: .15 })],
+  [{ type: 'battle', stage: 'party_line', tag: '戰鬥', icon: 'battle' }, N('event', '後台', '事件', 'event', '不知道會遇到什麼')],
+  [N('rest', '布幕後面', '休息', 'rest', 'HP 回復一半　SP 補滿'), N('gift', '壓軸慰勞', '福利', 'gift', '直接三選一強化')],
+  [GATE('party_chairman', '魔王', 'boss', '加碼董事長・掌聲進場', '這一場開場氣勢 ＋10', { mo: 10 }), GATE('party_chairman', '魔王', 'boss', '加碼董事長・吃飽進場', '入場前全員 HP 回復兩成', { hp: .2 })],
+];
 const BOSSN = (stage, pool, sub) => ({ type: 'battle', stage, ...(pool ? { pool } : {}), tag: '頭目', icon: 'chief', sub });
 MAPS.rush = [
   [N('recruit', '人力仲介', '招募', 'recruit', '三位同事選一位同行')],
@@ -440,7 +494,17 @@ Object.assign(UPGRADES, {
   notes: { name: '小組共筆', desc: '每回合第一次普攻會標記目標一回合；當回合第一招打中被標記的頭目，多削 1 底氣（跟交叉會簽合計每回合最多多削 1）', core: true },
   nap: { name: '午休守門員', desc: '每回合第一個防禦的人：獲得 500 護盾、吸引攻擊；他下一次普攻多打 900', core: true },
   drill: { name: '火災演習', desc: '每回合第一次讓敵人灼燒：所有灼燒中的敵人各受 800 火屬性傷害', core: true, burn: true } });
-{ const T = { raise: 1, leave: 1, chair: 1, cutter: 1, partition: 1, cheatsheet: 1, coffee: 2, firstaid: 2, applause: 2, bell: 2, weakpoint: 2, tabs: 2, carbon: 2, notebook: 2, redpen: 2, ember: 2, bounty: 2, dossier: 2, crunch: 2 };
+// 第二批（12/10，design/content2/C_relics.md）：四個進階、四個核心，補現有強化沒照顧到的打法（中毒、低 HP、後排應援、候補區；護盾反彈、延後與暈眩、奧義連發、合體技）。ic＝先借哪個現有強化的圖
+Object.assign(UPGRADES, {
+  lunchbox: { name: '隔夜便當', desc: '中毒傷害 ＋60%，多毒一回合', poison: true, ic: 'bento' },
+  allnighter: { name: '截止前一晚', desc: 'HP 不到一半的人，傷害 ＋30%（道具不算）', ic: 'countdown' },
+  megaphone: { name: '加油棒', desc: '後排每次應援：HP 比例最低的前排回復 15% HP，氣勢多 ＋5', need: ['vivi', 'fairy', 'wu', 'cha'], ic: 'morale' },
+  sofa: { name: '會客室沙發', desc: '候補區的同事每回合回復一半的 HP 與 SP（原本三分之一）', roster: 5, ic: 'blanket' },
+  bumper: { name: '防撞條', desc: '每回合第一次有人用護盾擋下攻擊：擋掉多少，就回敬對方 1.5 倍（最多 1800）；附泡棉膠帶 ×1', core: true, ic: 'riposte' },
+  table: { name: '擱置再議', desc: '每回合第一次延後或打暈敵人：到回合結束前，打他都算打中弱點；附號碼牌 ×1', core: true, need: ['yan', 'an', 'fairy', 'kevin'], ic: 'tempo' },
+  merge: { name: '併案處理', desc: '放完奧義，下一位行動的同伴接著放奧義只要一半氣勢（每回合一次）', core: true, ic: 'thermos' },
+  cc: { name: '副本抄送', desc: '每回合第一次合體技：搭檔不會用掉這回合的行動，照樣可以再出手', core: true, pair: true, ic: 'carbon' } });
+{ const T = { lunchbox: 2, allnighter: 2, megaphone: 2, sofa: 2, raise: 1, leave: 1, chair: 1, cutter: 1, partition: 1, cheatsheet: 1, coffee: 2, firstaid: 2, applause: 2, bell: 2, weakpoint: 2, tabs: 2, carbon: 2, notebook: 2, redpen: 2, ember: 2, bounty: 2, dossier: 2, crunch: 2 };
   for (const k in UPGRADES) { const U = UPGRADES[k]; U.tier = U.core ? 3 : T[k] || 0; if (!U.tier) U.old = true; else U.once = true; }
   UPGRADES.coffee.desc = '每場戰鬥開始，前排全員 SP ＋40；拿到時全員 SP ＋80';
   UPGRADES.express.desc += '；附訂書機 ×1'; UPGRADES.recycle.desc += '；附泡棉膠帶 ×1'; UPGRADES.drill.desc += '；附暖暖包 ×1'; UPGRADES.crunch.need = ['fairy']; UPGRADES.bounty.need = ['heilun', 'senpai', 'wu']; }
@@ -448,7 +512,8 @@ export const TIER_NAME_UP = ['', '普通', '進階', '核心'];
 // 強化的標籤（結案報告的「打法」、選卡時顯示）
 export const UP_TAG = { raise: '火力', ember: '火力', riposte: '火力', weakpoint: '火力', redpen: '火力', cutter: '火力', thermos: '火力', leave: '耐久', chair: '耐久', firstaid: '耐久', partition: '耐久', blanket: '耐久', cheatsheet: '耐久',
   drinks: '補給', coffee: '補給', bento: '補給', mug: '補給', snackdrawer: '補給', fridge: '補給', morale: '氣勢', tempo: '氣勢', applause: '氣勢', countdown: '氣勢', bell: '氣勢', learn: '技巧', bounty: '技巧', dossier: '技巧', crunch: '技巧', tabs: '技巧', carbon: '技巧', notebook: '技巧',
-  cosign: '技巧', shift: '耐久', rota: '耐久', express: '補給', recycle: '補給', relay: '氣勢', seal: '火力', notes: '技巧', nap: '耐久', drill: '火力' };
+  cosign: '技巧', shift: '耐久', rota: '耐久', express: '補給', recycle: '補給', relay: '氣勢', seal: '火力', notes: '技巧', nap: '耐久', drill: '火力',
+  lunchbox: '技巧', allnighter: '火力', megaphone: '氣勢', sofa: '耐久', bumper: '耐久', table: '技巧', merge: '氣勢', cc: '火力' };
 const BASE = JSON.parse(JSON.stringify(STAT));
 // 事件站：到那一層時抽一個（prepare 抽好記在 run.events[樓層]，重開遊戲還是同一個）。每個選項把代價與好處寫在 lines 給玩家看；
 // ok(run)＝現在選不選得了（沒寫就是一定可以）；go(run) 真的套用，回傳一句結果。kind 給模擬用：heal 補血、buff 永久加成、item 拿道具。
@@ -456,8 +521,8 @@ const crew = run => run.roster.filter(id => id !== 'vivi');
 const hpAll = (run, k) => { for (const id of crew(run)) run.hp[id] = Math.max(1, Math.min(STAT[id].hp, run.hp[id] + Math.round(STAT[id].hp * k))); };
 const spAll = (run, k) => { for (const id of run.roster) run.sp[id] = Math.max(0, Math.min(STAT[id].sp, run.sp[id] + Math.round(STAT[id].sp * k))); };
 // 事件用的積木：隨機拿一個小物、隨機丟一個小物（只丟「旗標型」的，丟了不用回算數值）、隨機升級一個招式、下一場戰鬥的加成（run.next）
-const LOSABLE = ['redpen', 'cutter', 'thermos', 'partition', 'cheatsheet', 'applause', 'countdown', 'bell', 'tabs', 'carbon', 'notebook', 'snackdrawer', 'tempo', 'weakpoint', 'firstaid', 'ember', 'bounty', 'riposte', 'dossier', 'crunch'];
-export const upOk = (run, k) => { const U = UPGRADES[k]; return !!U && !U.old && !run.picks.includes(k) && !(U.need && !U.need.some(id => run.roster.includes(id))) && !(U.roster && run.roster.filter(h => h !== 'vivi').length < U.roster) && !(U.burn && !run.roster.some(h => h === 'jie' || h === 'zhe') && !(run.items.warmer > 0)); };      // 火災演習：要有灼燒來源（阿傑、阿哲或暖暖包）
+const LOSABLE = ['redpen', 'cutter', 'thermos', 'partition', 'cheatsheet', 'applause', 'countdown', 'bell', 'tabs', 'carbon', 'notebook', 'snackdrawer', 'tempo', 'weakpoint', 'firstaid', 'ember', 'bounty', 'riposte', 'dossier', 'crunch', 'lunchbox', 'allnighter', 'megaphone', 'sofa'];
+export const upOk = (run, k) => { const U = UPGRADES[k]; return !!U && !U.old && !run.picks.includes(k) && !(U.need && !U.need.some(id => run.roster.includes(id))) && !(U.roster && run.roster.filter(h => h !== 'vivi').length < U.roster) && !(U.burn && !run.roster.some(h => h === 'jie' || h === 'zhe') && !(run.items.warmer > 0)) && !(U.poison && !run.roster.some(h => h === 'heilun' || h === 'you') && !(run.items.toner > 0)) && !(U.pair && !UNITES.some(u => u.who.every(h => run.roster.includes(h)))); };      // 火災演習：要有灼燒來源（阿傑、阿哲或暖暖包）；隔夜便當：要有中毒來源（黑輪、老油條或碳粉匣）；副本抄送：名冊裡要湊得出一組合體技
 export function randomRelic(run) { const pool = Object.keys(UPGRADES).filter(k => upOk(run, k)); if (!pool.length) return null; const k = pool[Math.floor(run.rand() * pool.length)]; applyUpgrade(run, k); return k; }
 export function loseRelic(run) { const mine = run.picks.filter(k => LOSABLE.includes(k)); if (!mine.length) return null; const k = mine[Math.floor(run.rand() * mine.length)]; run.picks.splice(run.picks.indexOf(k), 1); return k; }
 export function randomTrain(run) { const tr = offerTrain(run); if (!tr.length) return null; applyTrain(run, tr[0][0], tr[0][1]); return tr[0]; }
@@ -573,6 +638,151 @@ Object.assign(EVENTS, {
     { label: '自己拆開來修', icon: 'it_toner', kind: 'item', lines: ['全員 HP －10%', '碳粉匣 ＋1'], go: run => { hpAll(run, -0.1); return `手黑了一片，順便拆出一個還能用的${giveItem(run, 'toner')}`; } },
     { label: '打電話叫廠商', icon: 'it_tape', kind: 'item', lines: ['報帳額度 －15', '泡棉膠帶 ＋1、訂書機 ＋1'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; giveItem(run, 'tape'); giveItem(run, 'stapler'); return '廠商修好了，還留下一卷泡棉膠帶和一台備用訂書機'; } }] },
 });
+// 尾牙篇專屬事件（12/10，GPT 起稿 design/party/gpt_a.md，數值照現有事件的級距改過；文字等使用者看過）
+Object.assign(EVENTS, {
+  party_tickets: { name: '重複的摸彩券', map: 'party', text: '工作人員發現你們這桌多領了一份摸彩券。「要不要幫忙分一下？」話還沒說完，整疊已經塞到你手上。', opts: [
+    { label: '幫忙整理', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －20%', '報帳額度 ＋60'], go: run => { spAll(run, -0.2); run.coin += 60; return '一張一張對完名字，總務塞了一筆工作費過來'; } },
+    { label: '自費補印一份', icon: 'it_tape', kind: 'item', lines: ['報帳額度 －30', '泡棉膠帶 ＋1、黑咖啡 ＋1'], ok: run => run.coin >= 30, go: run => { run.coin -= 30; giveItem(run, 'tape'); run.items.coffee++; return '影印店老闆順手多給了一捲膠帶跟一杯咖啡'; } }] },
+  party_shrimp: { name: '主桌漏送的一盤蝦', map: 'party', text: '服務生把主桌的蝦送到你們這桌，同行的主管還沒發現。盤子旁邊附著一張小卡：「請協助拍照」。', opts: [
+    { label: '拍完再吃', icon: 'rest', kind: 'heal', lines: ['報帳額度 －20（幫主桌補一盤）', '全員 HP ＋35%'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; hpAll(run, 0.35); return '照片拍得很好看，蝦也很好吃'; } },
+    { label: '趁熱開動', icon: 'up_bento', kind: 'buff', lines: ['全員 HP ＋20%', '下一場開場氣勢 ＋15', '全員 SP －15%（被叫去主桌說明）'], go: run => { hpAll(run, 0.2); spAll(run, -0.15); nextUp(run, { mo: (run.next && run.next.mo || 0) + 15 }); return '吃飽了，被唸了，但是值得'; } }] },
+  party_bike: { name: '頭獎機車，先幫忙移一下', map: 'party', text: '機車擋住逃生通道，總召說只要往旁邊移一點點。地上的膠帶線已經貼了三次「一點點」。', opts: [
+    { label: '自己推過去', icon: 'bo_def', kind: 'buff', lines: ['全員 HP －15%', '永久減傷 ＋3%'], go: run => { hpAll(run, -0.15); run.def *= 0.97; return '推完手都在抖，但以後扛什麼都不怕了'; } },
+    { label: '請推車來', icon: 'it_bandage', kind: 'item', lines: ['報帳額度 －40', '全員 SP ＋40%', 'OK 繃 ＋1'], ok: run => run.coin >= 40, go: run => { run.coin -= 40; spAll(run, 0.4); giveItem(run, 'bandage'); return '飯店的人三分鐘就移好了，還附一片 OK 繃'; } }] },
+  party_teardown: { name: '自願留下來撤場', map: 'party', text: '康樂股長遞來一張撤場名單，最上面已經印好「自願」兩個字。旁邊的人小聲說，簽了真的有慰勞品。', opts: [
+    { label: '簽下去', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －12%', '永久攻擊 ＋4%'], go: run => { hpAll(run, -0.12); run.atk *= 1.04; return '搬了四十張圓桌，手臂粗了一圈'; } },
+    { label: '提供物資代替人力', icon: 'it_poncho', kind: 'buff', lines: ['珍珠奶茶 －1', '報帳額度 ＋50', '下一場全員護盾 500'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; run.coin += 50; nextUp(run, { ward: Math.max(500, run.next && run.next.ward || 0) }); return '一杯奶茶換到一筆補助，還有人幫你們擋在前面'; } }] },
+  party_afterparty: { name: '續攤群組已成立', map: 'party', text: '手機震動，新群組的名字叫「不勉強，想走可以走」。定位已經傳來，後面補了一句：「順便聊明年的事。」', opts: [
+    { label: '露臉十分鐘', icon: 'rest', kind: 'heal', lines: ['報帳額度 －35', '全員 HP ＋25%', '全員 SP ＋25%'], ok: run => run.coin >= 35, go: run => { run.coin -= 35; hpAll(run, 0.25); spAll(run, 0.25); return '喝了一杯就走，沒有人發現'; } },
+    { label: '派貼圖代表出席', icon: 'it_notice', kind: 'item', lines: ['全員 SP －20%', '散會通知 ＋1', '下一場開場氣勢 ＋10'], go: run => { spAll(run, -0.2); giveItem(run, 'notice'); nextUp(run, { mo: (run.next && run.next.mo || 0) + 10 }); return '貼圖傳了十二張，群組安靜了'; } }] },
+});
+// 事件第三批（內容擴充 2）：三十個，key 一律 c2_ 開頭（會存進存檔，定了就不要改）。通用 10、四張地圖各 5；其中兩個是招募事件。
+// 這一批有三個選項的事件；lines 的寫法固定（tools/tests/c2events.mjs 會照 lines 對實際變化），機率選項用「一半機會：」「五成：」開頭。
+// nextAdd：下一場加成用「加上去」的（已經買了加簽也不會被蓋掉），欄位順序跟 loadRun 讀回來的一樣
+const nextAdd = (run, o) => { const n = run.next || {}, mo = (n.mo || 0) + (o.mo || 0), down = Math.round(((n.down || 0) + (o.down || 0)) * 100) / 100;
+  run.next = { foeHp: Math.round((n.foeHp || 1) * (o.foeHp || 1) * 1000) / 1000, ward: (n.ward || 0) + (o.ward || 0), ...(mo ? { mo } : {}), ...(down ? { down } : {}), ...(n.sign ? { sign: n.sign } : {}) }; };
+const heroHp = (run, k) => { const id = run.starter || run.roster[0]; run.hp[id] = Math.max(1, run.hp[id] - Math.round(STAT[id].hp * k)); };
+const canTrain = run => run.roster.some(id => (run.skills[id] || []).some(k => !isPlus(run, id, k)));      // 不動亂數（offerTrain 會洗牌）
+const canUp = (run, tier) => Object.keys(UPGRADES).some(k => upOk(run, k) && UPGRADES[k].tier === tier);
+const trainMsg = run => { const t = randomTrain(run); return t ? `${NAME[t[0]]}的「${SKILLS[t[0]].find(q => q.key === t[1]).name}」升級成＋` : '沒有招式可以升級了'; };
+const upMsg = (run, tier) => { const k = upPick(run, tier); if (!k) return null; applyUpgrade(run, k); return UPGRADES[k].name; };
+const give2 = (run, pool) => pickN(run, pool, 2).map(k => giveItem(run, k)).join('和');
+const canJoin = run => run.roster.length < rosterMax(run) && ALL.some(id => !run.roster.includes(id));
+Object.assign(EVENTS, {
+  // ── 通用 ──
+  c2_receipt: { name: '發票對獎', text: '抽屜深處翻出一疊忘了報的發票，其中幾張今天剛好開獎。', opts: [
+    { label: '乖乖拿去報帳', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋40'], go: run => { run.coin += 40; return '會計翻了三次白眼，錢還是下來了'; } },
+    { label: '先對獎再說', icon: 'up_dice', kind: 'item', lines: ['一半機會：報帳額度 ＋90', '一半機會：什麼都沒有'], go: run => { if (run.rand() < .5) { run.coin += 90; return '中了。中獎的發票其實不能再拿去報帳，不過現在誰在乎'; } return '一張都沒中，而且報帳期限剛好是昨天'; } }] },
+  c2_fridge: { name: '冰箱大掃除', text: '公用冰箱貼出公告：週五下班前，沒寫名字的一律丟掉。最裡面有三盒看不出年份的東西。', opts: [
+    { label: '捲起袖子清', icon: 'it_coolpatch', kind: 'item', lines: ['全員 HP －10%', '退熱貼 ＋2'], go: run => { hpAll(run, -.1); giveItem(run, 'coolpatch', 2); return '最底下冰著兩片退熱貼，沒寫名字，現在是你的了'; } },
+    { label: '只救自己的飲料', icon: 'up_drinks', kind: 'item', lines: ['珍珠奶茶 ＋1'], go: run => { giveItem(run, 'tea'); return '趕在公告生效前，把自己那杯搶救出來'; } }] },
+  c2_reorg: { name: '組織調整說明會', text: '公司宣布組織調整，簡報第一頁寫著「本次調整不影響任何人」。會議一共排了兩小時。', opts: [
+    { label: '坐前排問到底', icon: 'up_notebook', kind: 'buff', lines: ['全員 SP －30%', '隨機一個進階強化'], ok: run => canUp(run, 2), go: run => { spAll(run, -.3); const u = upMsg(run, 2); return u ? `問到第三題，台上終於鬆口給了「${u}」` : '問了三題，得到三個「會後再說」'; } },
+    { label: '坐後排補報帳單', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋30'], go: run => { run.coin += 30; return '兩小時剛好把三個月的報帳單補完'; } },
+    { label: '那天剛好請假', icon: 'up_leave', kind: 'heal', lines: ['全員 HP ＋25%'], go: run => { hpAll(run, .25); return '隔天看會議紀錄，只有一行：「詳見簡報」'; } }] },
+  c2_vending: { name: '販賣機吃錢', text: '茶水間的販賣機又吃錢了。上面那張「故障」的紙條已經泛黃。', opts: [
+    { label: '用力拍它', icon: 'it_tonic', kind: 'item', lines: ['主角 HP －15%', '提神飲料 ＋1'], go: run => { heroHp(run, .15); giveItem(run, 'tonic'); return '手掌紅了一片。掉下來的不是按的那一罐，不過也能喝'; } },
+    { label: '再投一次', icon: 'it_bag', kind: 'item', lines: ['報帳額度 －25', '隨機兩件戰術道具'], ok: run => run.coin >= 25, go: run => { run.coin -= 25; return `它吐出${give2(run, ITEM_COMMON)}。販賣機為什麼賣這個，沒人知道`; } },
+    { label: '填報修單', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋25%'], go: run => { spAll(run, .25); return '報修單編號是 0001。原來從來沒有人報修過'; } }] },
+  c2_phishing: { name: '中獎通知信', text: '信箱跳出一封「恭喜您抽中福委會禮品」，寄件人的公司名稱拼錯一個字母。資訊部上週才說要辦釣魚信演練。', opts: [
+    { label: '點開連結', icon: 'gift', kind: 'item', lines: ['一半機會：隨機兩件稀有道具', '一半機會：全員 SP －25%'], go: run => { if (run.rand() < .5) return `居然是真的，福委會只是打錯字。領到${give2(run, ITEM_RARE)}`; spAll(run, -.25); return '是演練。被請去上了兩小時的資安課'; } },
+    { label: '轉寄給資訊部', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋25'], go: run => { run.coin += 25; return '資訊部發了檢舉獎金，還把你寫進月報的「資安楷模」'; } }] },
+  c2_supplies: { name: '文具請領單', text: '總務規定領文具要填三聯單，而且一次只能領一種用途。櫃子裡的東西倒是很齊全。', opts: [
+    { label: '領「裝訂用品」', icon: 'it_stapler', kind: 'item', lines: ['訂書機 ＋1', '美工刀 ＋1'], go: run => { giveItem(run, 'stapler'); giveItem(run, 'knife'); return '用途欄寫「裝訂」。總務看了你一眼，還是蓋了章'; } },
+    { label: '領「包裝用品」', icon: 'it_tape', kind: 'item', lines: ['泡棉膠帶 ＋1', 'OK 繃 ＋1'], go: run => { giveItem(run, 'tape'); giveItem(run, 'bandage'); return '用途欄寫「包裝」。OK 繃算不算包裝，總務想了一下也蓋了'; } },
+    { label: '這次先不領', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋35'], go: run => { run.coin += 35; return '沒領的額度可以折現。這大概是全公司最合理的一條規定'; } }] },
+  c2_update: { name: '系統更新', text: '電腦跳出強制更新，進度條停在 99% 已經二十分鐘。畫面上寫著「請勿關閉電源」。', opts: [
+    { label: '長按電源鍵', icon: 'up_dice', kind: 'buff', lines: ['一半機會：隨機一招升級成＋', '一半機會：全員 SP －25%'], ok: canTrain, go: run => { if (run.rand() < .5) return `重開之後反而變快了。${trainMsg(run)}`; spAll(run, -.25); return '重開之後，那份還沒存檔的報告不見了'; } },
+    { label: '等它跑完', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋35%'], go: run => { spAll(run, .35); return '又等了四十分鐘。這段時間什麼都不能做，反而很放鬆'; } }] },
+  c2_selfreview: { name: '年度自評表', text: '人資發下年度自評表，第一題是「請用三百字描述你今年最大的貢獻」。截止時間是今天下班前。', opts: [
+    { label: '認真回想一遍', icon: 'up_learn', kind: 'buff', lines: ['全員 SP －20%', '隨機一招升級成＋'], ok: canTrain, go: run => { spAll(run, -.2); return `寫著寫著就開竅了。${trainMsg(run)}`; } },
+    { label: '把去年的改年份', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋25'], go: run => { run.coin += 25; return '五分鐘交卷。準時繳交有獎勵金，全公司只有三個人領到'; } },
+    { label: '寫滿三百字感謝', icon: 'up_applause', kind: 'buff', lines: ['全員 SP －10%', '每場開場氣勢 ＋8'], go: run => { spAll(run, -.1); run.moStart += 8; return '一口氣感謝了十四個人，連樓下警衛都寫進去了'; } }] },
+  c2_leftbox: { name: '自由取用', text: '離職同事的桌上留了一個紙箱，上面寫著「自由取用」。他那張人體工學椅也還在。', opts: [
+    { label: '翻紙箱', icon: 'it_bag', kind: 'item', lines: ['全員 SP －10%', '隨機一件稀有道具'], go: run => { spAll(run, -.1); return `翻到箱底，在一疊過期的名片下面找到${giveItem(run, pickN(run, ITEM_RARE, 1)[0])}`; } },
+    { label: '把椅子推回座位', icon: 'up_chair', kind: 'buff', lines: ['全員 HP －12%', '受到的傷害 －5%'], go: run => { hpAll(run, -.12); run.def *= .95; return '推過半層樓，輪子卡了兩次。坐下去那一刻覺得都值得'; } }] },
+  c2_rec_stairs: { name: '樓梯間的電話', recruit: true, text: '樓梯間有人壓低聲音講電話，聽起來是在跟別家公司約面試。他一回頭，剛好跟你對上眼。', opts: [
+    { label: '問他要不要來', icon: 'recruit', kind: 'buff', lines: ['一位同事加入（隨機）', '報帳額度 －30'], ok: run => canJoin(run) && run.coin >= 30, go: run => { const id = joinRandom(run); if (!id) return '名冊已經滿了'; run.coin -= 30; return `請了一杯飲料壓驚，${NAME[id]}決定先不看外面的機會了`; } },
+    { label: '假裝沒聽到', icon: 'it_earplug', kind: 'item', lines: ['降噪耳塞 ＋1'], go: run => { giveItem(run, 'earplug'); return '他鬆了一口氣，塞給你一副耳塞，說這樣比較像真的沒聽到'; } },
+    { label: '順便幫他看履歷', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －15%', '報帳額度 ＋35'], go: run => { spAll(run, -.15); run.coin += 35; return '改了四十分鐘。他堅持要付顧問費'; } }] },
+  // ── 一般行程：辦公大樓 ──
+  c2_of_aircon: { name: '空調準時關', map: 'office', text: '大樓的中央空調六點整準時關閉，申請延長要三位主管簽名。現在是六點零一分。', opts: [
+    { label: '開窗硬撐', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －10%', '全員攻擊力 ＋4%'], go: run => { hpAll(run, -.1); run.atk *= 1.04; return '襯衫黏在背上，每個人打字都變得很用力'; } },
+    { label: '付費延長空調', icon: 'bo_hp', kind: 'heal', lines: ['報帳額度 －25', '全員 HP ＋30%', '全員 SP ＋30%'], ok: run => run.coin >= 25, go: run => { run.coin -= 25; hpAll(run, .3); spAll(run, .3); return '管理室說延長費可以刷額度。冷氣回來的那一刻有人鼓掌'; } }] },
+  c2_of_seats: { name: '座位大風吹', map: 'office', text: '辦公室重新排座位，靠窗的位子抽籤決定。籤筒是行政用喜餅盒做的。', opts: [
+    { label: '伸手抽一支', icon: 'up_dice', kind: 'heal', lines: ['全員 SP －10%', '一半機會：全員 HP ＋40%', '一半機會：受到的傷害 －5%'], go: run => { spAll(run, -.1); if (run.rand() < .5) { hpAll(run, .4); return '抽到靠窗。搬完東西，下午的太陽曬得剛剛好'; } run.def *= .95; return '抽到主管正前方。坐了一個禮拜，現在被盯著也不會抖了'; } },
+    { label: '花額度跟人換', icon: 'up_morale', kind: 'buff', lines: ['報帳額度 －20', '每場開場氣勢 ＋10'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; run.moStart += 10; return '換到茶水間旁邊。咖啡走三步就到，心情好很多'; } },
+    { label: '坐原位就好', icon: 'rest', kind: 'rest', lines: ['全員 SP ＋25%'], go: run => { spAll(run, .25); return '大家搬了一下午，只有你們準時把事情做完'; } }] },
+  c2_of_bossout: { name: '主管都不在', map: 'office', text: '主管們全部去外面開策略會議，整層樓突然安靜下來。有人小聲放起了音樂。', opts: [
+    { label: '把積的事清掉', icon: 'up_weakpoint', kind: 'buff', lines: ['全員 SP －20%', '下一場：敵人 HP －12%'], go: run => { spAll(run, -.2); nextAdd(run, { foeHp: .88 }); return '沒人打斷，一個下午做完三天的量，下一件事也先起了頭'; } },
+    { label: '坐坐看主管的椅子', icon: 'up_chair', kind: 'buff', lines: ['每場開場氣勢 ＋8'], go: run => { run.moStart += 8; return '椅背會自己往後倒，還有腰靠。原來從這個高度看出去是這樣'; } },
+    { label: '準時下班', icon: 'up_leave', kind: 'heal', lines: ['全員 HP ＋25%', '全員 SP ＋15%'], go: run => { hpAll(run, .25); spAll(run, .15); return '五點半走出大樓，天還是亮的，有點不習慣'; } }] },
+  c2_of_signoff: { name: '電子簽核上線', map: 'office', text: '公司導入電子簽核，說可以省下一半的時間。公告最後一行補充：紙本流程照舊，兩邊都要跑。', opts: [
+    { label: '去上教育訓練', icon: 'up_cosign', kind: 'buff', lines: ['全員 SP －35%', '隨機一個核心強化'], ok: run => canUp(run, 3), go: run => { spAll(run, -.35); const u = upMsg(run, 3); return u ? `系統示範到一半當機。隔壁傳來紙條：「${u}」` : '系統示範到一半當機，提早下課'; } },
+    { label: '先跑紙本', icon: 'up_coin', kind: 'buff', lines: ['全員 HP －8%', '報帳額度 ＋40'], go: run => { hpAll(run, -.08); run.coin += 40; return '抱著卷宗跑了四個樓層，章蓋齊了，款項也跟著下來'; } }] },
+  c2_of_guard: { name: '警衛大哥', map: 'office', text: '一樓的警衛大哥什麼都知道：誰幾點走、誰的包裹最多、哪位主管今天臉色不好。', opts: [
+    { label: '請他喝奶茶', icon: 'up_dossier', kind: 'buff', lines: ['珍珠奶茶 －1', '下一場：敵方攻擊 －20%'], ok: run => run.items.tea >= 1, go: run => { run.items.tea -= 1; nextAdd(run, { down: .2 }); return '他邊喝邊講，連對方今天幾點會開始不耐煩都說了'; } },
+    { label: '幫他顧櫃台', icon: 'it_poncho', kind: 'item', lines: ['全員 SP －10%', '輕便雨衣 ＋1'], go: run => { spAll(run, -.1); giveItem(run, 'poncho'); return '代收了十一件包裹。他從失物招領箱挑了一件雨衣送你'; } }] },
+  // ── 台灣篇 ──
+  c2_tw_arcade: { name: '騎樓躲雨', map: 'taiwan', text: '風雨越來越大，整排機車都擠在騎樓下。賣雨衣的阿伯推著車經過，今天每件貴二十。', opts: [
+    { label: '買一件', icon: 'it_poncho', kind: 'item', lines: ['報帳額度 －20', '輕便雨衣 ＋1'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; giveItem(run, 'poncho'); return '阿伯說颱風天不二價。收據品名寫「防災用品」，應該報得過'; } },
+    { label: '直接衝', icon: 'up_morale', kind: 'buff', lines: ['全員 HP －12%', '下一場：氣勢 ＋25'], go: run => { hpAll(run, -.12); nextAdd(run, { mo: 25 }); return '到公司全身濕透，打卡機顯示遲到一分鐘。火氣整個上來了'; } },
+    { label: '等雨小一點', icon: 'clock', kind: 'rest', lines: ['全員 SP ＋30%'], go: run => { spAll(run, .3); return '雨沒有變小，不過主管也還困在路上'; } }] },
+  c2_tw_poe: { name: '擲筊問案子', map: 'taiwan', text: '路過土地公廟，同事說案子卡這麼久，不如問一下。筊杯就放在供桌上。', opts: [
+    { label: '擲筊', icon: 'up_dice', kind: 'buff', lines: ['五成：隨機一招升級成＋', '兩成五：每場開場氣勢 ＋6', '兩成五：全員 SP －15%'], ok: canTrain, go: run => { const r = run.rand(); if (r < .5) return `聖筊。神明說可以，${trainMsg(run)}`; if (r < .75) { run.moStart += 6; return '笑筊。神明笑而不答，大家也跟著笑了'; } spAll(run, -.15); return '陰筊。連擲三次都一樣，神明的意思很清楚'; } },
+    { label: '添香油錢', icon: 'bo_def', kind: 'buff', lines: ['報帳額度 －20', '下一場：前排護盾 ＋800'], ok: run => run.coin >= 20, go: run => { run.coin -= 20; nextAdd(run, { ward: 800 }); return '收據抬頭開公司，品名寫「公關費」。有拜有保庇'; } },
+    { label: '拜一下就走', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋15%'], go: run => { hpAll(run, .15); return '雙手合十，心裡默念：希望今天不要再改了'; } }] },
+  c2_tw_rooftop: { name: '頂樓加蓋漏水', map: 'taiwan', text: '頂樓加蓋的會議室開始漏水，水桶已經用到第四個。主管說會議照開。', opts: [
+    { label: '拿膠帶補屋頂', icon: 'bo_def', kind: 'buff', lines: ['泡棉膠帶 －1', '受到的傷害 －5%'], ok: run => run.items.tape >= 1, go: run => { run.items.tape -= 1; run.def *= .95; return '踩著辦公椅貼完。補過這種屋頂，之後沒什麼擋不住的'; } },
+    { label: '負責倒水桶', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －15%', '報帳額度 ＋35'], go: run => { spAll(run, -.15); run.coin += 35; return '來回倒了十幾趟。總務說這算修繕支援，可以請款'; } },
+    { label: '提議改到樓下', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋20%'], go: run => { hpAll(run, .2); return '樓下是鐵皮屋簷，雨聲大到沒人聽得見簡報。會議提早結束'; } }] },
+  c2_tw_ringtoss: { name: '夜市套圈圈', map: 'taiwan', text: '加班完路過夜市，同事在套圈圈的攤子前停了下來，說這也是一種專案管理。', opts: [
+    { label: '瞄準最後一排', icon: 'gift', kind: 'item', lines: ['報帳額度 －15', '一半機會：隨機兩件稀有道具', '一半機會：珍珠奶茶 ＋1'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; if (run.rand() < .5) return `最後一圈套中了，老闆臉都綠了：${give2(run, ITEM_RARE)}`; giveItem(run, 'tea'); return '十個圈全部落空。老闆送了一杯奶茶，說下次再來'; } },
+    { label: '套前排的就好', icon: 'it_bag', kind: 'item', lines: ['報帳額度 －15', '隨機兩件戰術道具'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; return `目標明確、範圍可控：${give2(run, ITEM_COMMON)}。這才叫專案管理`; } },
+    { label: '看別人套', icon: 'rest', kind: 'heal', lines: ['全員 HP ＋15%', '全員 SP ＋15%'], go: run => { hpAll(run, .15); spAll(run, .15); return '站在旁邊吃完一份地瓜球。看別人落空也挺療癒的'; } }] },
+  c2_tw_window: { name: '颱風天貼窗戶', map: 'taiwan', text: '颱風要來了，總務發下膠帶，交代每扇窗都要貼米字。貼到一半，有人說這樣其實沒用。', opts: [
+    { label: '還是貼完', icon: 'up_partition', kind: 'buff', lines: ['全員 SP －15%', '下一場：前排護盾 ＋600'], go: run => { spAll(run, -.15); nextAdd(run, { ward: 600 }); return '有沒有用不知道，至少看起來很有準備'; } },
+    { label: '膠帶收進口袋', icon: 'it_tape', kind: 'item', lines: ['泡棉膠帶 ＋1'], go: run => { giveItem(run, 'tape'); return '反正沒用。膠帶倒是好膠帶'; } },
+    { label: '去搬沙包', icon: 'bo_def', kind: 'buff', lines: ['全員 HP －12%', '受到的傷害 －4%'], go: run => { hpAll(run, -.12); run.def *= .96; return '搬了二十包堵在門口。腰很痠，但人變得很耐撞'; } }] },
+  // ── 地獄分公司 ──
+  c2_hl_rec_temp: { name: '暫時支援第三年', map: 'hell', recruit: true, text: '地下四樓有位同事，識別證上的「暫時支援」已經褪色。他問你們那邊還有沒有位子。', opts: [
+    { label: '幫他辦調動', icon: 'recruit', kind: 'buff', lines: ['一位同事加入（隨機）', '全員 SP －15%'], ok: canJoin, go: run => { const id = joinRandom(run); if (!id) return '名冊已經滿了'; spAll(run, -.15); return `調動單九張，每張都要蓋章。${NAME[id]}總算不用再暫時支援`; } },
+    { label: '聽他講這層的事', icon: 'up_dossier', kind: 'buff', lines: ['下一場：敵方攻擊 －15%'], go: run => { nextAdd(run, { down: .15 }); return '待了三年，這層樓誰會在幾點發火，他比誰都清楚'; } }] },
+  c2_hl_reject: { name: '第七次退件', map: 'hell', text: '離職申請第七次被退件，這次的理由是「字跡過於堅定」。', opts: [
+    { label: '重寫一份', icon: 'up_learn', kind: 'buff', lines: ['全員 SP －20%', '隨機一招升級成＋'], ok: canTrain, go: run => { spAll(run, -.2); return `寫到第八遍手都熟了。${trainMsg(run)}`; } },
+    { label: '拿退件單去集點', icon: 'gift', kind: 'item', lines: ['隨機一件稀有道具'], go: run => `集滿七張退件單可以換贈品。換到${giveItem(run, pickN(run, ITEM_RARE, 1)[0])}` },
+    { label: '當場撕掉', icon: 'up_tempo', kind: 'buff', lines: ['下一場：氣勢 ＋25'], go: run => { nextAdd(run, { mo: 25 }); return '撕得很小聲，但是很過癮'; } }] },
+  c2_hl_elevator: { name: '只往下的電梯', map: 'hell', text: '這部電梯的按鈕只有往下。裡面貼著公告：「往上請走樓梯。樓梯維修中。」', opts: [
+    { label: '硬走樓梯', icon: 'bo_atk', kind: 'buff', lines: ['全員 HP －15%', '全員攻擊力 ＋5%'], go: run => { hpAll(run, -.15); run.atk *= 1.05; return '樓梯少了幾階，剩下的用跳的。跳上來的人脾氣都不太好'; } },
+    { label: '搭電梯休息', icon: 'clock', kind: 'rest', lines: ['報帳額度 －15', '全員 SP ＋50%'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; spAll(run, .5); return '電梯很舒服，還有背景音樂。收費標準貼在角落，字很小'; } }] },
+  c2_hl_mealticket: { name: '加班費改發餐券', map: 'hell', text: '地下分公司不發加班費，改發餐券。餐券只能在地下七樓的員工餐廳用，餐廳只開到五點。', opts: [
+    { label: '五點前衝下去', icon: 'up_bento', kind: 'item', lines: ['全員 HP －10%', '雞排便當 ＋1', '珍珠奶茶 ＋1'], go: run => { hpAll(run, -.1); giveItem(run, 'bento'); giveItem(run, 'tea'); return '四點五十八分衝到櫃台，阿姨已經在收了，還是包了一份'; } },
+    { label: '拿去跟同事換', icon: 'it_bag', kind: 'item', lines: ['隨機兩件戰術道具'], go: run => `跟同事換到${give2(run, ITEM_COMMON)}。餐券對方也用不掉` },
+    { label: '折現', icon: 'up_coin', kind: 'buff', lines: ['報帳額度 ＋40'], go: run => { run.coin += 40; return '會計說折現要扣手續費、行政費和折現費。居然還有剩'; } }] },
+  c2_hl_barter: { name: '一物換一物', map: 'hell', text: '地下總務不收額度，只收東西。櫃台的牌子寫著：「一物換一物，換了不退。」', opts: [
+    { label: '拿強化去換', icon: 'up_recycle', kind: 'buff', lines: ['失去一個隨機強化', '隨機一個核心強化'], ok: run => run.picks.some(k => LOSABLE.includes(k)) && canUp(run, 3), go: run => { const lost = loseRelic(run), u = upMsg(run, 3); return `「${lost ? UPGRADES[lost].name : '舊東西'}」換成「${u || '一張收據'}」。總務說這叫資產活化`; } },
+    { label: '拿便當去換', icon: 'it_bag', kind: 'item', lines: ['雞排便當 －1', '隨機兩件稀有道具'], ok: run => run.items.bento >= 1, go: run => { run.items.bento -= 1; return `總務聞了一下便當，很乾脆地推出${give2(run, ITEM_RARE)}`; } },
+    { label: '看看就好', icon: 'rest', kind: 'rest', lines: ['全員 SP ＋20%'], go: run => { spAll(run, .2); return '逛了一圈，什麼都沒換。光是不用填單就覺得輕鬆'; } }] },
+  // ── 鏡像內戰 ──
+  c2_mr_clockin: { name: '分身幫你打卡', map: 'mirror', text: '你的數位分身每天八點五十九分準時打卡，比你早十一分鐘。人資來信，建議你「向它看齊」。', opts: [
+    { label: '比它更早到', icon: 'bo_atk', kind: 'buff', lines: ['全員 SP －25%', '全員攻擊力 ＋4%'], go: run => { spAll(run, -.25); run.atk *= 1.04; return '八點五十八分打卡。贏了一分鐘，代價是少睡一小時'; } },
+    { label: '讓它繼續代打', icon: 'up_nap', kind: 'rest', lines: ['報帳額度 －15', '全員 SP ＋40%'], ok: run => run.coin >= 15, go: run => { run.coin -= 15; spAll(run, .4); return '每天多睡十一分鐘。分身的電費算你的，不過值得'; } }] },
+  c2_mr_meeting: { name: '分身代開會', map: 'mirror', text: '會議邀請上寫著「本人或分身擇一出席即可」。你的分身已經先按了接受。', opts: [
+    { label: '跟去旁聽', icon: 'up_dossier', kind: 'buff', lines: ['全員 SP －15%', '下一場：敵方攻擊 －15%'], go: run => { spAll(run, -.15); nextAdd(run, { down: .15 }); return '坐在自己的分身後面聽了一小時，它的習慣動作全記下來了'; } },
+    { label: '讓分身去', icon: 'up_nap', kind: 'heal', lines: ['全員 HP ＋20%', '全員 SP ＋20%'], go: run => { hpAll(run, .2); spAll(run, .2); return '分身開會，本人補眠。它寫的會議紀錄比你自己寫的還清楚'; } }] },
+  c2_mr_review: { name: '分身考績甲等', map: 'mirror', text: '考績出來了。你的分身拿甲等，評語是「配合度高，從不請假」；你拿乙等。', opts: [
+    { label: '去申訴', icon: 'up_coin', kind: 'buff', lines: ['全員 SP －20%', '報帳額度 ＋45'], go: run => { spAll(run, -.2); run.coin += 45; return '附了十二頁佐證去申訴。考績沒改，倒是補發了一筆獎金'; } },
+    { label: '偷看它的工作紀錄', icon: 'up_learn', kind: 'buff', lines: ['全員 HP －12%', '隨機一招升級成＋'], ok: canTrain, go: run => { hpAll(run, -.12); return `原來它只是比較仔細。${trainMsg(run)}`; } },
+    { label: '算了，它也是我', icon: 'up_morale', kind: 'buff', lines: ['每場開場氣勢 ＋8'], go: run => { run.moStart += 8; return '這樣想的話，等於自己也拿了甲等'; } }] },
+  c2_mr_backup: { name: '分身備份日', map: 'mirror', text: '資訊部通知：今天是分身備份日，本人必須在場，保持不動四十分鐘。', opts: [
+    { label: '偷改分身設定', icon: 'up_weakpoint', kind: 'buff', lines: ['全員 SP －20%', '下一場：敵人 HP －15%'], go: run => { spAll(run, -.2); nextAdd(run, { foeHp: .85 }); return '趁備份的時候，把它的「積極度」往下調了兩格'; } },
+    { label: '順便備份自己', icon: 'it_usb', kind: 'item', lines: ['報帳額度 －40', '救援隨身碟 ＋1'], ok: run => run.coin >= 40, go: run => { run.coin -= 40; giveItem(run, 'usb'); return '隨身碟要自費。裡面存了一份還沒被改過的自己'; } },
+    { label: '乖乖坐好', icon: 'clock', kind: 'heal', lines: ['全員 HP ＋30%'], go: run => { hpAll(run, .3); return '四十分鐘不能動也不能回訊息，難得可以理直氣壯地發呆'; } }] },
+  c2_mr_hallway: { name: '走廊上的自己', map: 'mirror', text: '走廊上迎面走來你自己。兩邊同時說了不好意思，又同時往同一邊讓。', opts: [
+    { label: '搶先報出暗號', icon: 'up_dice', kind: 'buff', lines: ['一半機會：全員攻擊力 ＋6%', '一半機會：全員 SP －20%'], go: run => { if (run.rand() < .5) { run.atk *= 1.06; return '說出一件只有本人才知道的事，它愣住了。贏的感覺真好'; } spAll(run, -.2); return '它也知道。兩邊對了半小時的答案，沒有結果'; } },
+    { label: '請它喝咖啡', icon: 'up_dossier', kind: 'buff', lines: ['黑咖啡 －1', '下一場：氣勢 ＋20', '下一場：前排護盾 ＋500'], ok: run => run.items.coffee >= 1, go: run => { run.items.coffee -= 1; nextAdd(run, { mo: 20, ward: 500 }); return '它喝咖啡的口味跟你一樣。聊開了，分身的班表也到手了'; } },
+    { label: '低頭快步通過', icon: 'bo_hp', kind: 'heal', lines: ['全員 HP ＋15%'], go: run => { hpAll(run, .15); return '沒有眼神接觸，就不算遇到'; } }] },
+});
 export const eventOk = (run, key, i) => { const o = EVENTS[key] && EVENTS[key].opts[i]; return !!o && (!o.ok || o.ok(run)); };
 export function applyEvent(run, key, i) { return eventOk(run, key, i) ? EVENTS[key].opts[i].go(run) : null; }
 export function redo(s, e) { if (!Array.isArray(e)) return null; const [k, id, a, b] = e; if (!HEROES.includes(id) || !alive(s, id)) return null; const foe = t => typeof t === 'string' && SLOTS_ALL().includes(t) && alive(s, t);
@@ -603,14 +813,16 @@ export const rosterMax = run => run && run.job === 'hr' ? 5 : 6;
 // 職位的限制（給畫面把按鈕灰掉、說原因；規則也照這個擋）
 export const jobBlock = (s, what) => { const j = s.run.job; if (j === 'fire' && s.round <= 1 && (what === 'defend' || what === 'swap')) return '救火組長：第一回合不能防禦、換人';
   if (what === 'ult' && j === 'host' && s.round <= 1) return '會議主持：第一回合不能放奧義'; return null; };
-export const ultCost = s => ultMo(s.run) + (s.run.job === 'risk' && !FRONT.some(h => alive(s, h) && s.ward[h] > 0) ? 10 : 0);      // 風控專員：沒人帶護盾，奧義貴 10
+export const mergeOn = s => has(s, 'merge') && s.ultHot === 1 && !s.mergeDone;      // 併案處理：上一位同伴剛放完奧義，這回合還沒用過半價
+export const ultCost = s => Math.ceil((ultMo(s.run) + (s.run.job === 'risk' && !FRONT.some(h => alive(s, h) && s.ward[h] > 0) ? 10 : 0)) * (mergeOn(s) ? .5 : 1));      // 風控專員：沒人帶護盾，奧義貴 10
 export const skillBlock = (s, id, key) => s.run.job === 'window' && s.lastSk && s.lastSk[id] && s.lastSk[id][0] === key && s.lastSk[id][1] === s.round - 1 ? '專案窗口：上回合用過這招' : null;
 const jobDmg = (s, o, wk) => s.run.job === 'window' && wk ? 1.08 : 1;
 const jobHeal = s => s.run.job === 'duty' ? .8 : 1, jobWard = s => s.run.job === 'duty' ? 1.35 : 1;
 // ---------- 商店（11/24 改版，使用者：福利社跟地圖上的報帳處要有差異，例如半價）----------
 // 福利社（行程表上隨時開）：只賣道具、原價；每一站合計最多買兩件，便當每張地圖一件；另有兩款這一站到貨的普通戰術道具。
 // 報帳處（要走到那一站）：普通道具半價、三款稀有道具（偶爾有特級）、進階強化 90、核心強化 150、特訓 45、素質 ＋1、內部調派、換一格強化。
-export const PRICE = { up2: 90, up3: 150, train: 45, reroll: 20, draw: 120, sign: 25 }, STORE_MAX = 2;
+// 加班等級 6：福利社每站只能買一件（storeMax）；等級 8：報帳處的強化漲價（OT_UP）
+export const PRICE = { up2: 90, up3: 150, train: 45, reroll: 20, draw: 120, sign: 25 }, STORE_MAX = 2, OT_UP = { up2: 30, up3: 50 }, storeMax = run => run && run.ot >= 6 ? 1 : STORE_MAX;
 // 戰前加簽（11/24 GPT 第三輪）：報帳處每次來能買一張，只限下一場、不能累積，開場自動生效
 // 現場加辦（11/24 GPT 第三輪）：一般戰三成機會多一個可選目標，做到了戰後多拿一件普通戰術道具；沒做到沒有懲罰
 export const TASKS = ['help', 'tools', 'spare'], TASK = { help: ['跨科支援', '兩位不同的同事各用一次道具'], tools: ['工具實測', '用兩種不同的道具'], spare: ['留有餘裕', '打贏時沒人倒下，氣勢至少 40'] };
@@ -624,7 +836,7 @@ export const drawPool = run => ALL.filter(id => id !== 'vivi' && !run.roster.inc
 const pickN = (run, pool, n) => { const p = pool.slice(); for (let i = p.length - 1; i > 0; i--) { const j = Math.floor(run.rand() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p.slice(0, n); };
 // 福利社這一站的貨（記在 run.store[樓層]，重開遊戲還是同一批）
 export function storeStock(run) { const o = run.store || (run.store = {}); const st = o[run.floor]; if (st && Array.isArray(st.tac) && Number.isInteger(st.n)) return st; return (o[run.floor] = { tac: pickN(run, ITEM_COMMON, 2), n: 0, sold: [] }); }
-export const storeLeft = run => Math.max(0, STORE_MAX - storeStock(run).n);
+export const storeLeft = run => Math.max(0, storeMax(run) - storeStock(run).n);
 export const storeList = run => ['tea', 'coffee', 'bento', ...storeStock(run).tac];
 export const storeOk = (run, what) => { const st = storeStock(run); if (!ITEMS[what] || !storeList(run).includes(what) || storeLeft(run) <= 0) return false; if (what === 'bento' && (run.bentoMap || 0) >= 1) return false; if (st.tac.includes(what) && st.sold.includes(what)) return false; return run.coin >= itemCost(run, what, 'store'); };
 export function storeBuy(run, what) { if (!storeOk(run, what)) return null; const st = storeStock(run); run.coin -= itemCost(run, what, 'store'); run.items[what] = (run.items[what] || 0) + 1; st.n++; st.sold.push(what); if (what === 'bento') run.bentoMap = (run.bentoMap || 0) + 1; return { item: what }; }
@@ -635,12 +847,12 @@ export const coinFor = nd => 40 + (nd.tag === '菁英' ? 30 : 0) + (nd.tag === '
 const upPick = (run, tier, not = []) => { const p = Object.keys(UPGRADES).filter(k => upOk(run, k) && UPGRADES[k].tier === tier && !not.includes(k)); return p.length ? p[Math.floor(run.rand() * p.length)] : null; };
 export function shopStock(run) { const o = run.shop || (run.shop = {}); const st = o[run.floor]; if (st && Array.isArray(st.rare) && Array.isArray(st.cheap)) return st;
   const cheap = [run.rand() < .5 ? 'tea' : 'coffee', pickN(run, ITEM_COMMON, 1)[0]]; if (run.rand() < .2) cheap[0] = 'bento';
-  const rare = pickN(run, ITEM_RARE, 3); if (run.rand() < .2) rare[rare.length - 1] = 'usb';
+  const rare = pickN(run, ITEM_RARE, 3); if (run.rand() < .2) rare[rare.length - 1] = pickN(run, ITEM_SPECIAL, 1)[0];
   const buyerCore = run.job === 'buyer' ? ['express', 'recycle'].find(k => upOk(run, k)) || null : undefined;      // 採購主任：核心格固定是道具類核心
   return (o[run.floor] = { cheap, rare, up2: upPick(run, 2), up3: buyerCore !== undefined ? buyerCore : upPick(run, 3), sold: [], rerolled: false }); }
 // what：'cheap0'、'cheap1'、'rare0'～'rare2'、'up2'、'up3'、'train'（arg＝[id, key]）、'boost'（arg＝素質）、'draw'、'reroll'（arg＝'up2' 或 'up3'）
 export const shopItem = (st, what) => { const m = /^(cheap|rare)(\d)$/.exec(what); return m ? st[m[1]][+m[2]] || null : null; };
-export function shopPrice(run, what, arg) { const st = shopStock(run), it = shopItem(st, what); if (it) return itemCost(run, it, 'shop'); if (what === 'up2' || what === 'up3' || what === 'train' || what === 'reroll' || what === 'draw' || what === 'sign') return PRICE[what]; if (what === 'boost') return BOOST[arg] ? boostPrice(run, arg) : null; return null; }
+export function shopPrice(run, what, arg) { const st = shopStock(run), it = shopItem(st, what); if (it) return itemCost(run, it, 'shop'); if (what === 'up2' || what === 'up3' || what === 'train' || what === 'reroll' || what === 'draw' || what === 'sign') return PRICE[what] + ((run.ot >= 8 && OT_UP[what]) || 0); if (what === 'boost') return BOOST[arg] ? boostPrice(run, arg) : null; return null; }
 export function shopOk(run, what, arg) { const st = shopStock(run), p = shopPrice(run, what, arg); if (p == null || run.coin < p) return false; if (what !== 'reroll' && st.sold.includes(what)) return false;
   if (what === 'up2' || what === 'up3') return !!st[what] && (run.job !== 'buyer' || ['express', 'recycle'].includes(st[what])) && upOk(run, st[what]);
   if (what === 'reroll') return run.job !== 'buyer' && !st.rerolled && (arg === 'up2' || arg === 'up3') && !st.sold.includes(arg) && !!upPick(run, arg === 'up2' ? 2 : 3, [st[arg]]);
@@ -656,10 +868,16 @@ export function buy(run, what, arg) { if (!shopOk(run, what, arg)) return false;
   else if (what === 'sign') nextUp(run, { ...SIGNS[arg][2], sign: arg });
   run.coin -= p; if (what !== 'reroll') st.sold.push(what); return res; }
 // 菁英詞綴：每一場菁英戰抽一條（記在 run.affix[樓層]，行程表上先看得到）：[名字, 規則, 打贏多拿什麼]
-export const AFFIX = { late: ['加班中', '敵人攻擊力 ＋20%', '多拿一個隨機強化'], armor: ['公文護體', '每個敵人開場有 600 護盾', '隨機一個招式升級成＋'], rush: ['急件插隊', '第一回合最快的敵人最先動', '黑咖啡 ＋1'], toxic: ['帶毒附件', '被小兵打中會中毒', '雞排便當 ＋1'], crunch: ['連夜趕件', '第三回合起敵人攻擊力 ＋25%', '多拿一個隨機強化'] };
+export const AFFIX = { late: ['加班中', '敵人攻擊力 ＋20%', '多拿一個隨機強化'], armor: ['公文護體', '每個敵人開場有 600 護盾', '隨機一個招式升級成＋'], rush: ['急件插隊', '第一回合最快的敵人最先動', '黑咖啡 ＋1'], toxic: ['帶毒附件', '被小兵打中會中毒', '雞排便當 ＋1'], crunch: ['連夜趕件', '第三回合起敵人攻擊力 ＋25%', '多拿一個隨機強化'],
+  // 第二批（12/10）：每一條逼玩家換一種打法——少靠道具、少按普攻、第一回合先鋪陳、省著用 SP、不要一隻一隻收
+  audit: ['用品稽核', '道具的傷害、回復、護盾只剩六成', '隨機一件稀有道具'], retort: ['會回嘴', '普通攻擊打中敵人，自己掉 8% HP', '隨機一個招式升級成＋'], brief: ['先開會再說', '第一回合敵人受到的傷害減半', '提神飲料 ＋1'],
+  drowsy: ['剛打完卡', '開場前排全員 SP 只剩一半', '多拿一個隨機強化'], rally: ['替同事出頭', '每少一個敵人，其他敵人攻擊 ＋15%', '多拿一個隨機強化'] };
+export const rallyK = s => s.affix === 'rally' ? 1 + .15 * Math.min(3, MINIONS.filter(m => !alive(s, m)).length) : 1;      // 替同事出頭：小兵倒幾個就加幾層（最多三層；被叫回來就少一層）
 export const affixOf = (run, floor = run.floor, nd = run.node) => nd && nd.tag === '菁英' ? (run.affix || {})[floor] || null : null;
 // 加班等級（通關後解鎖的難度，0～5，往上累加）：每一級多一條對我方不利的規則
-export const OVERTIME = [['用品要登記', '每場戰鬥最多用兩次道具'], ['先過行政關', '一般敵人開場各有 600 護盾'], ['急件插隊', '每場戰鬥第一回合，最快的小兵最先動'], ['特休打對折', '休息站只回復兩成五 HP'], ['主管已讀不理', '頭目只有第一次理虧會取消行動']];
+export const OVERTIME = [['用品要登記', '每場戰鬥最多用兩次道具'], ['先過行政關', '一般敵人開場各有 600 護盾'], ['急件插隊', '每場戰鬥第一回合，最快的小兵最先動'], ['特休打對折', '休息站只回復兩成五 HP'], ['主管已讀不理', '頭目只有第一次理虧會取消行動'],
+  // 6～8（12/10）：跟 11/24 改版的福利社、三格獎勵、報帳處有關
+  ['零用金凍結', '福利社每站只能買一件'], ['獎勵照表發放', '過關獎勵不能「換一組」'], ['請購要加簽', '報帳處的進階強化 120 點、核心強化 200 點']];
 export const OT_MAX = OVERTIME.length;
 // ---------- 一輪遊戲的進度 ----------
 // starter：開局選的人；skill：三選一的招式。沒給就用舊的五人隊（影片與舊測試用）。
@@ -701,7 +919,7 @@ export function active(run) { const b = backOf(run), front = run.roster.filter(i
 export function reorder(run, i, d) { const j = i + d; if (j < 0 || j >= run.roster.length) return false; [run.roster[i], run.roster[j]] = [run.roster[j], run.roster[i]]; return true; }
 // 這一層現在走得到哪幾站（看上一層選的那一站的 to）
 export const reachable = run => { const fl = MAP[run.floor] || [], prev = run.floor > 0 && MAP[run.floor - 1][run.path[run.floor - 1]]; return prev && prev.to ? prev.to.filter(i => fl[i]) : fl.map((_, i) => i); };
-export const enterNode = (run, i) => { run.node = MAP[run.floor][i]; run.path[run.floor] = i; return run.node; };
+export const enterNode = (run, i) => { run.node = MAP[run.floor][i]; run.path[run.floor] = i; const pre = run.node.pre; if (pre) { if (pre.hp) hpAll(run, pre.hp); if (pre.sp) spAll(run, pre.sp); if (pre.mo) nextUp(run, { mo: (run.next && run.next.mo || 0) + pre.mo }); } return run.node; };      // pre＝尾牙篇關鍵戰的入場準備
 export const isFinal = run => run.floor >= MAP.length - 1;
 // 這一層的站有沒有要先決定的人選（招募的兩個候選、救援戰救誰）；到這一層時抽好，玩家選之前就看得到
 export function prepare(run) { const fl = MAP[run.floor]; if (!fl || run.offers[run.floor]) return; const o = run.offers[run.floor] = {};
@@ -722,12 +940,12 @@ export function endStage(s, run) { for (const id of crew(run)) if (!HEROES.inclu
   run.lastLearn = null; if (run.starter && LEARN_AT.includes(run.tally.fights)) { const u = unlearned(run); if (u.length) { run.skills[run.starter].push(u[0]); run.lastLearn = u[0]; } }      // 主角邊打邊學：打贏第二、第四場各學會一招（不用等抽到「在職進修」）
   run.items = { ...s.items }; for (const k in run.node.bonus || {}) run.items[k] += run.node.bonus[k]; run.rounds += s.round; run.summons += s.summons;
   run.lastCoin = coinFor(run.node); run.coin = (run.coin || 0) + run.lastCoin;
-  run.lastReward = null; { const af = s.affix; if (af === 'late' || af === 'crunch') { const k = randomRelic(run); if (k) run.lastReward = `詞綴獎勵：強化「${UPGRADES[k].name}」`; } else if (af === 'armor') { const t = randomTrain(run); if (t) run.lastReward = `詞綴獎勵：${NAME[t[0]]}的「${SKILLS[t[0]].find(k => k.key === t[1]).name}」升級成＋`; } else if (af === 'rush') { run.items.coffee++; run.lastReward = '詞綴獎勵：黑咖啡 ＋1'; } else if (af === 'toxic') { run.items.bento++; run.lastReward = '詞綴獎勵：雞排便當 ＋1'; } }
+  run.lastReward = null; { const af = s.affix; if (af === 'late' || af === 'crunch' || af === 'drowsy' || af === 'rally') { const k = randomRelic(run); if (k) run.lastReward = `詞綴獎勵：強化「${UPGRADES[k].name}」`; } else if (af === 'armor' || af === 'retort') { const t = randomTrain(run); if (t) run.lastReward = `詞綴獎勵：${NAME[t[0]]}的「${SKILLS[t[0]].find(k => k.key === t[1]).name}」升級成＋`; } else if (af === 'rush') { run.items.coffee++; run.lastReward = '詞綴獎勵：黑咖啡 ＋1'; } else if (af === 'toxic') { run.items.bento++; run.lastReward = '詞綴獎勵：雞排便當 ＋1'; } else if (af === 'audit') { run.lastReward = `詞綴獎勵：${giveItem(run, pickN(run, ITEM_RARE, 1)[0])} ＋1`; } else if (af === 'brief') { run.lastReward = `詞綴獎勵：${giveItem(run, 'tonic')} ＋1`; } }
   if (s.task && s.over === 'win' && taskDone(s)) { const k = pickN(run, ITEM_COMMON, 1)[0]; run.items[k] = (run.items[k] || 0) + 1; run.lastReward = (run.lastReward ? run.lastReward + '。' : '') + `加辦「${TASK[s.task][0]}」完成：${ITEMS[k].name} ＋1`; }
   const who = run.node.rescue && (run.offers[run.floor] || {})[run.path[run.floor]]; return who && join(run, who[0]) ? who[0] : null; }
 // 茶水間：HP 回復一半、SP 補滿（名冊全員，候補也算）。回傳總共補了多少血
 // 行程表上用道具（11/21 使用者：大地圖也要能回血）：珍珠奶茶補 HP、黑咖啡補 SP；雞排便當要有人倒下，行程表上沒有人是倒著的，所以用不到
-export const mapItemTargets = (run, key) => { const it = ITEMS[key]; if (!it || it.revive || !(run.items[key] > 0)) return []; return run.roster.filter(id => it.hp ? id !== 'vivi' && run.hp[id] > 0 && run.hp[id] < STAT[id].hp : run.sp[id] < STAT[id].sp); };
+export const mapItemTargets = (run, key) => { const it = ITEMS[key]; if (!it || it.revive || it.aim !== 'ally' || !(it.hp || it.sp) || !(run.items[key] > 0)) return []; return run.roster.filter(id => it.hp ? id !== 'vivi' && run.hp[id] > 0 && run.hp[id] < STAT[id].hp : run.sp[id] < STAT[id].sp); };
 export function useMapItem(run, key, id) { if (!mapItemTargets(run, key).includes(id)) return null; const it = ITEMS[key]; run.items[key]--; const r = { key, id, heal: 0, spGain: 0 };
   if (it.hp) { r.heal = Math.min(Math.round(it.hp * jobHeal({ run })), STAT[id].hp - run.hp[id]); run.hp[id] += r.heal; } if (it.sp) { r.spGain = Math.min(it.sp, STAT[id].sp - run.sp[id]); run.sp[id] += r.spGain; } return r; }
 export function rest(run) { let sum = 0; for (const id of run.roster) { if (id !== 'vivi') { const v = Math.min(STAT[id].hp - run.hp[id], Math.round(STAT[id].hp * (run.ot >= 4 ? .25 : .5))); run.hp[id] += v; sum += v; } run.sp[id] = STAT[id].sp; } return sum; }
@@ -743,7 +961,7 @@ const upOf = (run, tier, not = []) => upPick(run, tier, not) || upPick(run, tier
 const growth = (run, not = []) => { const u = unlearned(run).filter(k => !not.some(o => o.t === 'learn' && o.key === k)); if (u.length && run.rand() < .4) return { t: 'learn', key: u[Math.floor(run.rand() * u.length)] }; const tr = offerTrain(run).filter(([h, k]) => !not.some(o => o.t === 'train' && o.id === h && o.key === k)); return tr.length ? { t: 'train', id: tr[0][0], key: tr[0][1] } : null; };
 export const PACKS = [{ name: '紅筆催件組', items: ['highlighter', 'stapler'], note: '先全體標記，再集中打一個' }, { name: '茶水間急救組', items: ['coffee', 'tape'], note: 'SP 不夠就先補，先頂住' }, { name: '消防演習組', items: ['warmer', 'poncho'], note: '燒對手，也擋得住大招' }];
 const packOf = (run, k) => { const it = {}, add = x => { it[x] = (it[x] || 0) + 1; }; let coin = 0;
-  if (k === 'boss') { const r = pickN(run, ITEM_RARE, 2); if (run.rand() < .2) r[1] = 'usb'; r.forEach(add); coin = 30; }
+  if (k === 'boss') { const r = pickN(run, ITEM_RARE, 2); if (run.rand() < .2) r[1] = pickN(run, ITEM_SPECIAL, 1)[0]; r.forEach(add); coin = 30; }
   else if (run.rand() < .5) { const P = PACKS[Math.floor(run.rand() * PACKS.length)]; P.items.forEach(add); return { t: 'items', items: it, coin: k === 'elite' ? 15 : 10, name: P.name, note: P.note }; }      // 11/24 GPT 第三輪：一半機會是有名字的組合包，拿到就知道怎麼打
   else if (k === 'elite') { add(pickN(run, ITEM_RARE, 1)[0]); add(pickN(run, ITEM_COMMON, 1)[0]); coin = 15; }
   else { add(run.rand() < .15 ? 'bento' : run.rand() < .5 ? 'tea' : 'coffee'); add(pickN(run, ITEM_COMMON, 1)[0]); coin = 10; }      // 11/24 GPT 審查：道具包另附額度，兼顧眼前與之後
@@ -758,7 +976,7 @@ export function offerReward(run) { const o = run.reward; if (o && o.floor === ru
   return (run.reward = { floor: run.floor, node: run.path[run.floor], kind: k, opts, skip: REWARD_SKIP[k] }); }
 // 換一組（11/24）：花 REROLL_COST 點重抽這次的三格，每次獎勵限一次（多的報帳額度有地方花）
 export const REROLL_COST = 15;
-export const rerollOk = run => { const o = offerReward(run); return !o.rerolled && run.coin >= REROLL_COST; };
+export const rerollOk = run => { const o = offerReward(run); return !(run.ot >= 7) /* 加班等級 7：過關獎勵不能換一組 */ && !o.rerolled && run.coin >= REROLL_COST; };
 export function rerollReward(run) { if (!rerollOk(run)) return false; const old = run.reward; run.coin -= REROLL_COST; run.reward = null; const nw = offerReward(run); nw.rerolled = true; nw.skip = old.skip; return true; }
 // i：選第幾格；-1＝都不要，領額度。回傳一句結果
 export function applyReward(run, i) { const R0 = offerReward(run), o = R0.opts[i]; run.reward = null;
@@ -770,7 +988,7 @@ export function applyReward(run, i) { const R0 = offerReward(run), o = R0.opts[i
   if (o.t === 'items') { for (const k in o.items) run.items[k] = (run.items[k] || 0) + o.items[k]; run.coin += o.coin || 0; return '拿到' + Object.keys(o.items).map(k => ITEMS[k].name + (o.items[k] > 1 ? ` ×${o.items[k]}` : '')).join('、') + (o.coin ? `，額度 ＋${o.coin}` : ''); }
   return ''; }
 // opt：在職進修要學哪一招（沒給就學排在最前面那個還不會的）
-export const CORE_KIT = { express: 'stapler', recycle: 'tape', drill: 'warmer' };      // 核心搭檔補給：第一次拿到這幾個核心，送一件能馬上試的道具
+export const CORE_KIT = { express: 'stapler', recycle: 'tape', drill: 'warmer', bumper: 'tape', table: 'ticket' };      // 核心搭檔補給：第一次拿到這幾個核心，送一件能馬上試的道具
 export function applyUpgrade(run, key, opt) { if (!UPGRADES[key]) return; if (CORE_KIT[key] && !run.picks.includes(key)) run.items[CORE_KIT[key]] = (run.items[CORE_KIT[key]] || 0) + 1; run.picks.push(key);
   if (key === 'raise') run.atk *= 1.15; else if (key === 'chair') run.def *= .85; else if (key === 'morale') run.moStart += 30; else if (key === 'drinks') run.items.tea += 2; else if (key === 'bento') run.items.bento += 1;
   else if (key === 'coffee') { for (const id of run.roster) run.sp[id] = Math.min(STAT[id].sp, run.sp[id] + 80); }
@@ -868,8 +1086,9 @@ export function newState(run = newRun()) {
   s.affix = af; if (af === 'armor') for (const f of [...(st.boss ? ['boss'] : []), ...MINIONS]) s.fward[f] = Math.max(s.fward[f] || 0, Math.round(600 * hk));
   s.mo = Math.min(60, s.mo); s.quick = {};      // 開場氣勢最多 60
   s.ultK = st.boss ? st.boss.ult * TUNE.ult * ak : 0;      // 換人上場時用來算頭目大招對他的傷害
-  s.wkBy = {}; s.lastSk = {}; s.lunch = {}; s.expressed = false; s.fireUsed = false; s.hostUlt = false; s.sealed = 0; s.freeTurn = null;
+  s.wkBy = {}; s.lastSk = {}; s.lunch = {}; s.expressed = false; s.fireUsed = false; s.hostUlt = false; s.sealed = 0; s.freeTurn = null; s.bumpDone = false; s.tableDone = false; s.tabled = null; s.ultHot = 0; s.mergeDone = false; s.ccDone = false;
   if (run.picks.includes('coffee')) for (const id of FRONT) s.sp[id] = Math.min(STAT[id].sp, s.sp[id] + 40);      // 新咖啡機
+  if (af === 'drowsy') for (const id of FRONT) s.sp[id] = Math.floor(s.sp[id] / 2);      // 剛打完卡：開場前排 SP 砍半（新咖啡機、套裝加的也算進去之後才砍）
   s.itemUses = 0; s.stunned1 = false; if (nx.ward > 0) for (const h of FRONT) s.ward[h] = Math.round(nx.ward * jobWard(s)); s.nx = nx;
   s.itemBy = []; s.itemKinds = []; s.task = !st.boss && run.node && run.node.tag !== '菁英' && run.node.type === 'battle' && rand() < .3 ? TASKS[Math.floor(rand() * TASKS.length)] : null;      // 現場加辦（GPT 第三輪）
   if (nx.mo) s.mo = Math.min(MO.max, s.mo + nx.mo); if (nx.down) for (const f of [...(st.boss ? ['boss'] : []), ...MINIONS]) weaken(s, f, 2, nx.down); /* 戰前加簽 */ if (run.ot >= 2) for (const m of MINIONS) s.fward[m] = Math.round(600 * hk);
@@ -879,7 +1098,8 @@ export function newState(run = newRun()) {
 export const alive = (s, id) => s.hp[id] > 0;
 // 連攜：對有異常狀態的敵人用對的屬性，每種屬性一個。[名字, 條件, 效果]（說明給畫面用，實際在 hitFoe）
 export const COMBO = { slash: ['破盾', '敵人有護盾', '這一下無視護盾'], blunt: ['追打', '敵人暈眩中', '傷害 ＋40%'], fire: ['引爆', '敵人中毒中', '傷害 ＋40%，中毒結束'], ice: ['急凍', '敵人灼燒中', '傷害 ＋40%，灼燒結束'], holy: ['說教', '敵人攻擊力下降中', '傷害 ＋20%，打頭目多削 1 底氣'], dark: ['落井下石', '敵人被標記', '傷害再 ＋20%'] };
-export const weakOf = (s, f) => (f === 'boss' ? s.bweak || (s.L && s.L.weak) : KINDS[s.kind[f]] && KINDS[s.kind[f]].weak) || [];
+export const tabledNow = (s, f) => !!s.tabled && s.tabled.round === s.round && s.tabled.fs.includes(f);      // 擱置再議：這個敵人這回合被延後或打暈過
+export const weakOf = (s, f) => tabledNow(s, f) ? Object.keys(TYPES) : (f === 'boss' ? s.bweak || (s.L && s.L.weak) : KINDS[s.kind[f]] && KINDS[s.kind[f]].weak) || [];
 const newCmd = s => { const mm = s.cmd && s.cmd.mimicNext; if (mm) s.mimic = mm; s.cmd = { mo: false, chip: false, lock: false }; };      // 鸚鵡：上一個指令打中他的屬性，從下一個指令開始才減半（同一招連打兩下不會自己擋自己）
 export const mimicOf = s => (s.L && s.L.mimic && ((s.cmd && s.cmd.mimicNext) || s.mimic)) || null;      // 鸚鵡現在不怕哪個屬性（給畫面和傷害預估用）
 export const creditK = s => s.L && s.L.credit ? 1 + .2 * (s.credit || 0) : 1;      // 豬腦搶功之後攻擊幾倍
@@ -952,7 +1172,7 @@ function after(s, id, r) { const hs = (r.hits || []).filter(h => h && !h.guard &
   r.mo = s.mo; return r; }
 
 // 排這一回合的行動順序（頭目可能一回合動兩次）。回合開始時結算灼燒，結果放在 s.events 給畫面演
-export function startRound(s) { autoSub(s); s.round++; s.wkBy = {}; s.cosignDone = false; s.shiftDone = false; s.rotaN = 0; s.recycled = false; s.relayDone = false; s.notesAtk = false; s.notesSk = false; s.napDone = false; s.drillDone = false; s.winN = 0; s.xChip = false; if (s.sealed && s.round > s.sealed + 1) s.sealed = 0; s.potUsed = false; s.meeting = false; s.extra = 0; s.bonus = {}; s.onBonus = null; if (s.atkUp > 0) s.atkUp--; if (s.endure > 0) s.endure--; s.events = []; for (const id in s.super) if (s.super[id] > 0) { s.super[id] = alive(s, id) && HEROES.includes(id) ? s.super[id] - 1 : 0; if (!s.super[id]) s.events.push({ kind: 'superEnd', who: id }); } { const b = benchRest(s); if (b.length) s.events.push({ kind: 'bench', who: b }); }
+export function startRound(s) { autoSub(s); s.round++; s.wkBy = {}; s.cosignDone = false; s.shiftDone = false; s.rotaN = 0; s.recycled = false; s.relayDone = false; s.notesAtk = false; s.notesSk = false; s.napDone = false; s.drillDone = false; s.bumpDone = false; s.tableDone = false; s.mergeDone = false; s.ccDone = false; s.winN = 0; s.xChip = false; if (s.sealed && s.round > s.sealed + 1) s.sealed = 0; s.potUsed = false; s.meeting = false; s.extra = 0; s.bonus = {}; s.onBonus = null; if (s.atkUp > 0) s.atkUp--; if (s.endure > 0) s.endure--; s.events = []; for (const id in s.super) if (s.super[id] > 0) { s.super[id] = alive(s, id) && HEROES.includes(id) ? s.super[id] - 1 : 0; if (!s.super[id]) s.events.push({ kind: 'superEnd', who: id }); } { const b = benchRest(s); if (b.length) s.events.push({ kind: 'bench', who: b }); }
   if (has(s, 'tempo')) s.events.push({ kind: 'tempo', mo: gain(s, 8) });
   for (const f in s.burn) if (s.burn[f] > 0 && alive(s, f)) { s.burn[f]--; const v = Math.round(520 * s.run.atk * (has(s, 'ember') ? 1.6 : 1)); s.hp[f] = Math.max(0, s.hp[f] - v); s.events.push({ kind: 'burn', dst: f, v, hp: s.hp[f], kill: s.hp[f] <= 0 }); check(s); }
   for (const f in s.poison) { const p = s.poison[f]; if (p && p.n > 0 && alive(s, f)) { p.n--; s.hp[f] = Math.max(0, s.hp[f] - p.v); s.events.push({ kind: 'poison', dst: f, v: p.v, hp: s.hp[f], kill: s.hp[f] <= 0 }); check(s); } }
@@ -982,7 +1202,8 @@ export function startRound(s) { autoSub(s); s.round++; s.wkBy = {}; s.cosignDone
 // 輪到某個人（回傳 false＝這個人已經倒了，跳過）。自己身上「到下次行動前」的效果在這裡結束
 export function beginTurn(s, id) {
   autoSub(s); if (!alive(s, id)) return false; s.onBonus = null; if (s.freeTurn === id) { s.freeTurn = null; return true; }      // 急件快遞：剛用完道具接著再動，護盾、防禦不重設
-  if (HEROES.includes(id)) { if (s.bonus[id] > 0) { s.bonus[id]--; s.onBonus = id; }      // 這一次是別人送的「再動一次」：不能再送給別人
+  if (HEROES.includes(id)) { if (s.ultHot > 0) s.ultHot--;      // 併案處理：放完奧義之後「下一位行動的同伴」才算（ultHot 2 → 1 的那一次行動）
+    if (s.bonus[id] > 0) { s.bonus[id]--; s.onBonus = id; }      // 這一次是別人送的「再動一次」：不能再送給別人
     s.ward[id] = 0; if (s.guardian === id) s.guardian = null;      // 護盾、吸引攻擊都只到自己下次行動開始
     s.defend[id] = false; s.counter[id] = false; if (id === 'kevin') { s.aegis = false; s.taunt = false; } if (id === 'qiang') { s.carry = false; s.bulwark = false; } if (id === 'cha') s.friends = false; s.evade[id] = false; }
   return true;
@@ -1011,21 +1232,26 @@ export function intent(s, id) { if (!alive(s, id)) return null; const raw = s.pl
 const SKPOW = { draft: 1.7, sweep: s => foes(s).length === 1 ? 1.5 : .75, bash: 1.4, barrage: .8, burn: 1.1, freeze: 1, delay: .7, deal: 1.2, box: s => 1.5 * (1 + .3 * s.duty), probe: .9, expose: (s, t) => t === 'boss' && s.broken ? 2 : 1.3, backdoor: 1.1, mice: .45, news: 1.2, overtime: 1, allnight: 2 };
 export function preview(s, id, target, key) { const sk = key && SKILLS[id].find(x => x.key === key), fd = sk && sk.fx && sk.fx.find(x => x[0] === 'dmg'), pw = key ? SKPOW[key] ?? (fd ? fd[1] : null) : 1; if (pw == null) return null; if (!alive(s, target)) return 0;
   if (target === 'boss' && guarded(s) && !(sk && sk.pierce)) return 0; const m = typeof pw === 'function' ? pw(s, target) : pw, armor = (target !== 'boss' && (key ? KINDS[s.kind[target]].dull : KINDS[s.kind[target]].armor) || 1) * (!key && smoked(s, id) ? .5 : 1);
-  return Math.round(STAT[id].atk * m * s.run.atk * (key ? (isPlus(s.run, id, key) ? 1.25 : 1) * (has(s, 'redpen') ? 1.2 : 1) : has(s, 'cutter') ? 1.25 : 1) * (s.super[id] > 0 ? SUPER.atk : 1) * (s.atkUp > 0 ? 1.5 : 1) * (s.up[id] > 0 ? 1.25 : 1) * (s.bless[id] ? 2 : 1) * (id === 'hui' ? 1 + .2 * s.overtime : 1) * (id === 'zhe' ? zheK(s.run) : 1) * (s.fairyBuff && (id === 'zong' || id === 'hui') ? 1.2 : 1) * (target === 'boss' && s.broken ? (has(s, 'weakpoint') ? 2 : 1.5) : 1) * (s.mark[target] > 0 ? 1.3 : 1) * (armor || 1) * (target === 'boss' && mimicOf(s) && mimicOf(s) === (key ? (sk && sk.type) || null : ATK_TYPE[id]) ? .5 : 1) * (s.run.job ? jobDmg(s, { basic: !key }, false, key ? (sk && sk.type) || null : ATK_TYPE[id]) : 1)); }
+  return Math.round(STAT[id].atk * m * s.run.atk * (has(s, 'allnighter') && s.hp[id] < STAT[id].hp * .5 ? 1.3 : 1) * (s.affix === 'brief' && s.round <= 1 ? .5 : 1) * (key ? (isPlus(s.run, id, key) ? 1.25 : 1) * (has(s, 'redpen') ? 1.2 : 1) : has(s, 'cutter') ? 1.25 : 1) * (s.super[id] > 0 ? SUPER.atk : 1) * (s.atkUp > 0 ? 1.5 : 1) * (s.up[id] > 0 ? 1.25 : 1) * (s.bless[id] ? 2 : 1) * (id === 'hui' ? 1 + .2 * s.overtime : 1) * (id === 'zhe' ? zheK(s.run) : 1) * (s.fairyBuff && (id === 'zong' || id === 'hui') ? 1.2 : 1) * (target === 'boss' && s.broken ? (has(s, 'weakpoint') ? 2 : 1.5) : 1) * (s.mark[target] > 0 ? 1.3 : 1) * (armor || 1) * (target === 'boss' && mimicOf(s) && mimicOf(s) === (key ? (sk && sk.type) || null : ATK_TYPE[id]) ? .5 : 1) * (s.run.job ? jobDmg(s, { basic: !key }, false, key ? (sk && sk.type) || null : ATK_TYPE[id]) : 1)); }
 export const canUlt = (s, id) => !jobBlock(s, 'ult') && s.mo >= ultCost(s) && s.sp[id] >= STAT[id].cost && !(id === 'wu' && (s.onBonus === id || s.extra >= EXTRA_MAX));
 
 // 打敵人：回傳一筆結果 { dst, v, guard, crit, kill, brk, hp, shield, pot }
 // ---- 11/24 改版的核心強化與職位用到的小工具 ----
 function brokeHook(s, r) { if (has(s, 'seal') && !s.sealed) { s.sealed = s.round; r.sealed = true; } }      // 議程封存：理虧之後，全隊下一招加強（留到下回合結束）
 function burnHook(s, id, r) { if (!has(s, 'drill') || s.drillDone) return; s.drillDone = true; const fs = foes(s).filter(f => s.burn[f] > 0); if (!fs.length) return; r.drill = []; for (const f of fs) { const h = hitFoe(s, id, f, 800, { type: 'fire', noCrit: true }); if (h) { (r.hits || (r.hits = [])).push({ ...h, drill: true }); r.drill.push(f); } } }      // 火災演習
+// 第二批的核心強化（12/10）
+function ctrlHook(s, fs, r) { fs = [...new Set(fs)].filter(f => f && alive(s, f)); if (!has(s, 'table') || s.tableDone || !fs.length) return; s.tableDone = true; s.tabled = { round: s.round, fs }; r.tabled = fs.slice(); for (const f of fs) addFx(r, FX.tag(f, '擱置再議　打他都算弱點')); }      // 擱置再議：每回合第一次延後或打暈敵人
+const poisonOn = (s, f, v, n) => { const k = has(s, 'lunchbox'); s.poison[f] = { v: Math.round(v * (k ? 1.6 : 1)), n: n + (k ? 1 : 0) }; };      // 隔夜便當：中毒 ＋60%、多一回合
 function welfareWard(s, list, r) { if (s.run.job !== 'welfare' || s.welRound === s.round || !list.length) return; s.welRound = s.round; for (const h of [...new Set(list)]) addFx(r, FX.ward(s, h, 400, '福利委員')); }
 function hitFoe(s, src, dst, base, o = {}) {
   if (!alive(s, dst)) return null; const type = o.type ?? s.curType ?? ATK_TYPE[src] ?? null, lk = {};
+  if (dst === 'boss' && s.spot && !o.pierce) return { src, dst, v: 0, guard: true, spot: true, hp: s.hp.boss, shield: s.shield };      // 才藝副總：追光燈下全部閃過（鎖也拆不到）
+  if (dst === 'boss' && s.L.toast && o.basic && !s.cmd.toast && !s.broken && (s.toast || 0) < TOAST_MAX) { s.cmd.toast = true; s.toast = (s.toast || 0) + 1; lk.toast = s.toast; }      // 續杯協理：被普攻打中就多一杯（一個指令算一次）
   // 屬性鎖：頭目蓄力中，用鎖上的屬性打他一下拆一個（一個指令最多拆一個；護衛中、被甩鍋也算）。全拆 → 大招取消、頭目理虧
   if (dst === 'boss' && s.locks && s.locks.length && type && !s.cmd.lock) { const i = s.locks.indexOf(type); if (i >= 0) { s.locks.splice(i, 1); s.cmd.lock = true; lk.lock = s.locks.length; lk.lockType = type; if (!s.locks.length) { s.locks = null; s.charging = false; s.broken = true; s.shield = 0; s.tally.brk++; lk.lockAll = true; lk.brk = true; } } }
   if (dst === 'boss' && guarded(s) && !o.pierce) return { src, dst, v: 0, guard: true, hp: s.hp.boss, shield: s.shield, ...lk };
   if (dst === 'boss' && s.L.pot && !s.potUsed && !o.pierce) { const m = MINIONS.find(x => alive(s, x)); if (m) { s.potUsed = true; return { ...hitFoe(s, src, m, base, { ...o, type }), pot: true, ...lk }; } }      // 甩鍋：這回合第一下由小兵背
-  const bl = !!s.bless[src]; if (bl) s.bless[src] = false; const crit = bl || (!o.noCrit && s.rand() < .12); let v = vary(s, base) * s.run.atk * (s.super[src] > 0 ? SUPER.atk : 1) * (s.atkUp > 0 ? 1.5 : 1) * (s.up[src] > 0 ? 1.25 : 1) * (crit ? (bl ? 2 : 1.5) : 1) * (src === 'hui' ? 1 + .2 * s.overtime : 1) * (src === 'zhe' ? zheK(s.run) : 1) * (s.fairyBuff && (src === 'zong' || src === 'hui') ? 1.2 : 1) * (dst === 'boss' && s.broken ? (has(s, 'weakpoint') ? 2 : 1.5) : 1) * (s.mark[dst] > 0 ? 1.3 : 1); const armor = o.basic && dst !== 'boss' && KINDS[s.kind[dst]].armor; if (armor) v *= armor; const dull = s.inSkill && dst !== 'boss' && KINDS[s.kind[dst]].dull; if (dull) v *= dull; const gl = dst === 'boss' && gateLocked(s, type), wk = !!type && weakOf(s, dst).includes(type) && !gl; if (wk) v *= (has(s, 'tabs') ? 1.5 : 1.3) + (setOn(s.run, '火力') ? .15 : 0); if (s.run.job) v *= jobDmg(s, o, wk, type);
+  const bl = !!s.bless[src]; if (bl) s.bless[src] = false; const crit = bl || (!o.noCrit && s.rand() < .12); let v = vary(s, base) * s.run.atk * (has(s, 'allnighter') && !o.item && HEROES.includes(src) && s.hp[src] > 0 && s.hp[src] < STAT[src].hp * .5 ? 1.3 : 1) * (s.affix === 'brief' && s.round <= 1 ? .5 : 1) * (s.super[src] > 0 ? SUPER.atk : 1) * (s.atkUp > 0 ? 1.5 : 1) * (s.up[src] > 0 ? 1.25 : 1) * (crit ? (bl ? 2 : 1.5) : 1) * (src === 'hui' ? 1 + .2 * s.overtime : 1) * (src === 'zhe' ? zheK(s.run) : 1) * (s.fairyBuff && (src === 'zong' || src === 'hui') ? 1.2 : 1) * (dst === 'boss' && s.broken ? (has(s, 'weakpoint') ? 2 : 1.5) : 1) * (s.mark[dst] > 0 ? 1.3 : 1); const armor = o.basic && dst !== 'boss' && KINDS[s.kind[dst]].armor; if (armor) v *= armor; const dull = s.inSkill && dst !== 'boss' && KINDS[s.kind[dst]].dull; if (dull) v *= dull; const gl = dst === 'boss' && gateLocked(s, type), wk = !!type && weakOf(s, dst).includes(type) && !gl; if (wk) v *= (has(s, 'tabs') ? 1.5 : 1.3) + (setOn(s.run, '火力') ? .15 : 0); if (s.run.job) v *= jobDmg(s, o, wk, type);
   if (dst === 'boss' && s.L.plates) v *= plateK(s); const tin = dst === 'boss' && !!s.L.tiers && s.tier === 2 && !!o.basic; if (tin) v *= .5;      // 剪黏護甲打折；鐵皮那一層普通攻擊減半
   const mim = dst === 'boss' && !!s.L.mimic && !!type && s.mimic === type; if (mim) v *= .5; if (dst === 'boss' && s.L.mimic && type) s.cmd.mimicNext = type;      // 鸚鵡：剛學過的屬性只吃一半；這一下的屬性記起來，下一個指令開始算
   let combo = null, chip2 = 0;
@@ -1066,6 +1292,7 @@ function hitHeroes(s, src, list) {
   for (const [id, raw] of list) { if (!alive(s, id)) continue; if (s.evade[id]) { s.evade[id] = false; const m = { src, dst: id, v: 0, miss: true, hp: s.hp[id] }; if (!s.dodged && FRONT.includes('you') && alive(s, 'you')) { s.dodged = true; m.fxs = [FX.mo(s, 5, '看破不說破')]; } out.push(m); continue; }
     const ctr = !!s.counter[id]; let v = Math.round(vary(s, raw) * Math.max(.65, s.run.def) * (s.hmark[id] > 0 ? 1.3 : 1) * (s.defend[id] ? .5 : 1) * (s.meeting ? .6 : 1) * (s.friends ? .5 : 1) * (ctr ? .4 : 1) * (s.super[id] > 0 ? SUPER.def : 1)); const ab = Math.min(s.ward[id] || 0, v); if (ab > 0) { s.ward[id] -= ab; v -= ab; } const saved = s.endure > 0 && v >= s.hp[id]; if (saved) v = s.hp[id] - 1; const aid = v >= s.hp[id] && !s.aidUsed && !PETS.includes(id) && has(s, 'firstaid'); if (aid) s.aidUsed = true;
     s.hp[id] = aid ? Math.round(STAT[id].hp * .3) : Math.max(0, s.hp[id] - v); out.push({ src, dst: id, v, ab, ward: s.ward[id] || 0, def: !!s.defend[id] || ctr, endure: saved, aid, kill: s.hp[id] <= 0, hp: s.hp[id] }); if (s.hp[id] <= 0 && s.super[id] > 0) s.super[id] = 0;
+    if (ab > 0 && has(s, 'bumper') && !s.bumpDone && !PETS.includes(id) && alive(s, src)) { s.bumpDone = true; const c = hitFoe(s, id, src, Math.min(1800, Math.round(ab * 1.5)), { noCrit: true }); if (c) out.counters.push({ ...c, bumper: true }); }      // 防撞條：每回合第一次護盾擋下攻擊，照擋掉的量回敬（畫面當成反擊來演）
     if (ctr) { s.counter[id] = false; if (alive(s, id)) { const c = hitFoe(s, id, src, STAT[id].atk * 1.2 * (has(s, 'riposte') ? 1.8 : 1)); if (c) out.counters.push(c); } } }
   for (const h of out) if (h.kill && PETS.includes(h.dst)) { dismiss(s, h.dst); h.petDown = true; }
   check(s); return out;
@@ -1076,6 +1303,7 @@ function hitHeroes(s, src, list) {
 export function doAttack(s, id, target) { s.cmdLog.push(['a', id, target]); newCmd(s); const sm = smoked(s, id); s.smoke[id] = null; const hits = [hitFoe(s, id, target, STAT[id].atk * (sm ? .5 : 1), { basic: true, type: ATK_TYPE[id], sh: id === 'senpai' ? 2 : 1 })].filter(Boolean);
   const spGain = Math.min(STAT[id].sp - s.sp[id], Math.max(8, Math.round(STAT[id].sp * .06)) * (has(s, 'mug') ? 2 : 1) * cycSp(s.run)); s.sp[id] += spGain; const r = { kind: 'attack', id, target, hits, smoked: sm, spGain, mo: gain(s, MO.attack) }; if (s.L && s.L.wok === 'pass' && s.wok === id && target === 'boss' && s.charging && hits.length) { s.wok = 'boss'; r.wokPass = true; }      // 甩鍋課長：背鍋的人普攻打他，鍋甩回去
   rider(s, id, target, r);
+  if (s.affix === 'retort' && hits[0] && !hits[0].guard && alive(s, id)) { const v = Math.min(s.hp[id] - 1, Math.round(STAT[id].hp * .08)); if (v > 0) { s.hp[id] -= v; r.selfDmg = v; r.selfHp = s.hp[id]; addFx(r, FX.tag(id, `被回嘴　－${v}`)); } }      // 詞綴「會回嘴」：普攻打中就掉血，不會倒下
   { const h0 = hits[0], ok = h0 && !h0.guard && alive(s, h0.dst);
     if (s.lunch[id] && h0 && alive(s, target)) { s.lunch[id] = false; const x = hitFoe(s, id, target, 900, { type: 'blunt', noCrit: true }); if (x) { hits.push({ ...x, nap: true }); r.nap = true; } }      // 午休守門員：防禦完的反擊
     if (has(s, 'notes') && !s.notesAtk && ok) { s.notesAtk = true; s.mark[h0.dst] = Math.max(s.mark[h0.dst] || 0, 1); r.marked = [h0.dst]; addFx(r, FX.tag(h0.dst, '小組共筆　標記')); }
@@ -1087,36 +1315,40 @@ export function doDefend(s, id) { if (jobBlock(s, 'defend')) return null; s.cmdL
     if (has(s, 'rota') && (s.rotaN || 0) < 2) { const t = FRONT.filter(h => alive(s, h) && !(s.rotaGot || (s.rotaGot = {}))[h + ':' + s.round]).sort((a, b) => s.hp[a] / STAT[a].hp - s.hp[b] / STAT[b].hp)[0]; if (t) { s.rotaN = (s.rotaN || 0) + 1; s.rotaGot[t + ':' + s.round] = true; addFx(r, FX.heal(s, t, Math.round(STAT[t].hp * .06), '公假輪休')); addFx(r, FX.sp(s, t, 12)); } } }
   return after(s, id, r); }
 export const CHEER_SP = 60;      // 後排的應援：除了加氣勢，前排每個人再回這麼多 SP（11/21 使用者：後排的人也要能幫忙回 SP）
-export function doCheer(s, id = s.back || 'vivi') { s.cmdLog.push(['c', id]); const r = { kind: 'cheer', id, mo: gain(s, MO.cheer) }; for (const h of FRONT) if (alive(s, h)) addFx(r, FX.sp(s, h, CHEER_SP)); return r; }
+export function doCheer(s, id = s.back || 'vivi') { s.cmdLog.push(['c', id]); const r = { kind: 'cheer', id, mo: gain(s, MO.cheer) }; for (const h of FRONT) if (alive(s, h)) addFx(r, FX.sp(s, h, CHEER_SP));
+  if (has(s, 'megaphone')) { const t = lowHp(s); if (t) addFx(r, FX.heal(s, t, Math.round(STAT[t].hp * .15), '加油棒')); r.mo = gain(s, 5); }
+  return r; }
 export const itemsLeft = s => s.run.ot >= 1 ? Math.max(0, 2 - s.itemUses) : 99;
 export function itemTargets(s, key, user) { const it = ITEMS[key]; if (!it || itemsLeft(s) <= 0) return [];
   if (it.aim === 'foe') return foes(s); if (it.aim !== 'ally') return ['all'];
   let l = it.revive ? fallen(s) : HEROES.filter(id => alive(s, id) && (it.hp && !it.cleanse ? s.hp[id] < STAT[id].hp && id !== 'vivi' : it.sp ? s.sp[id] < STAT[id].sp : id !== 'vivi'));
   if (s.run.job === 'welfare' && user && (key === 'tea' || key === 'coffee') && FRONT.filter(h => alive(s, h)).length >= 2) l = l.filter(h => h !== user);      // 福利委員：奶茶咖啡要給別人
   return l; }
-export const ITEM_COST = { highlighter: 45, toner: 45, poncho: 45, earplug: 30, notice: 40, stamp: 35, tonic: 35, usb: 75, bento: 30 };      // 報帳處的價格（普通道具＝福利社半價）
+export const ITEM_COST = { highlighter: 45, toner: 45, poncho: 45, earplug: 30, notice: 40, stamp: 35, tonic: 35, usb: 75, bento: 30, ticket: 35, snackbox: 40, aircon: 45, shredder: 75 };      // 報帳處的價格（普通道具＝福利社半價）
 export const itemCost = (run, k, where) => { const it = ITEMS[k], base = where === 'store' ? it.price : ITEM_COST[k] ?? Math.ceil(it.price / 2); return base == null ? null : Math.ceil(base * (run.job === 'buyer' ? .75 : 1)); };
 export function doItem(s, id, key, target) { s.cmdLog.push(['i', id, key, target]);
-  const it = ITEMS[key]; s.items[key]--; s.itemUses++; s.smoke[id] = null; newCmd(s); const r = { kind: 'item', id, key, target, hits: [] }; s.itemBy.push(id); s.itemKinds.push(key);
+  const it = ITEMS[key]; s.items[key]--; s.itemUses++; s.smoke[id] = null; newCmd(s); const r = { kind: 'item', id, key, target, hits: [] }, ik = s.affix === 'audit' ? .6 : 1 /* 詞綴「用品稽核」：傷害、回復、護盾只剩六成 */; s.itemBy.push(id); s.itemKinds.push(key); if (s.spot) { s.spot = false; r.spotOff = true; }
   if (it.aim === 'ally') {
     if (it.cleanse && cleanse(s, target)) addFx(r, FX.tag(target, '解除異常'));
-    if (it.hp) { r.heal = Math.min(Math.round(it.hp * jobHeal(s)), STAT[target].hp - s.hp[target]); s.hp[target] += r.heal; if (r.heal > 0) welfareWard(s, [target], r); }
-    if (it.sp) { r.spGain = Math.min(it.sp, STAT[target].sp - s.sp[target]); s.sp[target] += r.spGain; }
+    if (it.hp) { r.heal = Math.min(Math.round(it.hp * jobHeal(s) * ik), STAT[target].hp - s.hp[target]); s.hp[target] += r.heal; if (r.heal > 0) welfareWard(s, [target], r); }
+    if (it.sp) { r.spGain = Math.min(Math.round(it.sp * ik), STAT[target].sp - s.sp[target]); s.sp[target] += r.spGain; }
+    if (it.up) { s.up[target] = Math.max(s.up[target] || 0, it.up); addFx(r, FX.tag(target, '攻擊力 ↑')); }
     if (it.revive) { r.revive = true; r.heal = Math.round(STAT[target].hp * it.revive); r.bench = raise(s, target, r.heal).bench; }
-    if (it.ward) addFx(r, FX.ward(s, target, it.ward)); if (it.evade) { s.evade[target] = true; addFx(r, FX.tag(target, '閃過下一擊')); } if (it.regen) { s.regen[target] = { v: it.regen[0], n: it.regen[1] }; addFx(r, FX.tag(target, '再生')); }
+    if (it.ward) addFx(r, FX.ward(s, target, Math.round(it.ward * ik))); if (it.evade) { s.evade[target] = true; addFx(r, FX.tag(target, '閃過下一擊')); } if (it.regen) { s.regen[target] = { v: Math.round(it.regen[0] * ik), n: it.regen[1] }; addFx(r, FX.tag(target, '再生')); }
     r.hp = r.bench ? r.heal : s.hp[target]; r.sp = r.bench ? s.run.sp[target] : s.sp[target];
     if (has(s, 'recycle') && !s.recycled && (it.hp || it.sp || it.revive || it.ward || it.regen) && alive(s, target)) { s.recycled = true; addFx(r, FX.ward(s, target, 400, '回收分類')); }
-  } else if (it.aim === 'party') { for (const h of FRONT) if (alive(s, h)) { if (it.ward) addFx(r, FX.ward(s, h, it.ward)); if (it.sp) addFx(r, FX.sp(s, h, it.sp)); } if (it.mo) addFx(r, FX.mo(s, it.mo)); }
+  } else if (it.aim === 'party') { for (const h of FRONT) if (alive(s, h)) { if (it.cleanse && cleanse(s, h)) addFx(r, FX.tag(h, '解除異常')); if (it.hp) addFx(r, FX.heal(s, h, Math.round(it.hp * ik))); if (it.ward) addFx(r, FX.ward(s, h, Math.round(it.ward * ik))); if (it.sp) addFx(r, FX.sp(s, h, Math.round(it.sp * ik))); } if (it.mo) addFx(r, FX.mo(s, it.mo)); }
   else if (it.aim === 'team') { if (it.mo) addFx(r, FX.mo(s, it.mo)); }
   else { const tg = it.aim === 'foes' ? foes(s) : [target].filter(f => f && alive(s, f)), hitL = [];
-    for (const f of tg) { if (it.dmg) { const h = hitFoe(s, id, f, it.dmg, { type: it.type, noCrit: true, item: true }); if (h) { r.hits.push(h); if (!h.guard && !h.kill && alive(s, h.dst)) hitL.push(h.dst); } } else if (alive(s, f)) hitL.push(f); }
+    for (const f of tg) { if (it.dmg) { const h = hitFoe(s, id, f, it.dmg * ik, { type: it.type, noCrit: true, item: true }); if (h) { r.hits.push(h); if (!h.guard && !h.kill && alive(s, h.dst)) hitL.push(h.dst); } } else if (alive(s, f)) hitL.push(f); }
     for (const f of hitL) { if (it.burn) { s.burn[f] = Math.max(s.burn[f] || 0, has(s, 'ember') ? it.burn + 1 : it.burn); r.burns = [...(r.burns || []), f]; }
-      if (it.poison) { s.poison[f] = { v: Math.round(it.poison[0] * s.run.atk), n: it.poison[1] }; addFx(r, FX.tag(f, '中毒')); }
+      if (it.poison) { poisonOn(s, f, it.poison[0] * s.run.atk, it.poison[1]); addFx(r, FX.tag(f, '中毒')); }
+      if (it.delay && s.queue.includes(f)) { const moved = s.queue.filter(q => q === f); s.queue = s.queue.filter(q => q !== f).concat(moved); r.delayed = f; addFx(r, FX.tag(f, '延到最後')); }
       if (it.down) { weaken(s, f, it.down[1], it.down[0]); r.down = [...(r.down || []), f]; }
       if (it.mark) { s.mark[f] = Math.max(s.mark[f] || 0, it.mark); r.marked = [...(r.marked || []), f]; }
-      if (it.stun) { if (f === 'boss') chipBoss(s, it.stunSh, r); else { s.stun[f] = true; addFx(r, FX.tag(f, '暈眩')); } }
+      if (it.stun) { if (f === 'boss') chipBoss(s, it.stunSh, r); else { s.stun[f] = true; (r.stunned || (r.stunned = [])).push(f); addFx(r, FX.tag(f, '暈眩')); } }
       if (it.sh && f === 'boss') chipBoss(s, it.sh, r); }
-    if (r.burns) burnHook(s, id, r);
+    if (r.burns) burnHook(s, id, r); ctrlHook(s, [r.delayed, ...(r.stunned || [])], r);
     if (has(s, 'recycle') && !s.recycled && it.dmg && hitL.length) { s.recycled = true; for (const f of hitL) s.mark[f] = Math.max(s.mark[f] || 0, 2); r.marked = [...new Set([...(r.marked || []), ...hitL])]; addFx(r, FX.tag(hitL[0], '回收分類　標記')); } }
   r.mo = gain(s, MO.item);
   if (has(s, 'express') && !s.expressed && alive(s, id)) { s.expressed = true; r.quick = true; s.queue.unshift(id); s.freeTurn = id; }      // 急件快遞：每場第一件道具不用掉行動
@@ -1130,12 +1362,12 @@ export const bench = s => s.run.roster.filter(id => id !== 'vivi' && !HEROES.inc
 export const BENCH_ROUNDS = 3;
 export const benchDown = s => s.run.roster.filter(id => id !== 'vivi' && !HEROES.includes(id) && !(s.run.hp[id] > 0)), fallen = s => [...FRONT.filter(h => !alive(s, h)), ...benchDown(s)];
 const raise = (s, h, v) => { const on = HEROES.includes(h); if (on) s.hp[h] = v; else s.run.hp[h] = v; return { dst: h, v, hp: v, revive: true, bench: !on }; };
-function benchRest(s) { const run = s.run, out = []; for (const id of run.roster) { if (id === 'vivi' || HEROES.includes(id) || !(run.hp[id] > 0)) continue; const h = Math.min(STAT[id].hp - run.hp[id], Math.ceil(STAT[id].hp / BENCH_ROUNDS)), p = Math.min(STAT[id].sp - run.sp[id], Math.ceil(STAT[id].sp / BENCH_ROUNDS)); if (h > 0 || p > 0) { run.hp[id] += h; run.sp[id] += p; out.push(id); } } return out; }
+function benchRest(s) { const run = s.run, out = []; for (const id of run.roster) { if (id === 'vivi' || HEROES.includes(id) || !(run.hp[id] > 0)) continue; const n = has(s, 'sofa') ? 2 : BENCH_ROUNDS, h = Math.min(STAT[id].hp - run.hp[id], Math.ceil(STAT[id].hp / n)), p = Math.min(STAT[id].sp - run.sp[id], Math.ceil(STAT[id].sp / n)); if (h > 0 || p > 0) { run.hp[id] += h; run.sp[id] += p; out.push(id); } } return out; }
 // 前排有人倒下、候補有人站著：照名冊順序補上來。換上來的人下一回合開始行動。回傳這次換了誰（給畫面演）；規則自己在每次行動前、每回合開始前也會叫一次，所以模擬器不用另外處理
 export function autoSub(s) { const out = []; if (s.over) return out; for (const id of FRONT.slice()) { if (alive(s, id)) continue; const sub = bench(s)[0]; if (!sub) break; swapIn(s, id, sub); out.push({ id, sub, hp: s.hp[sub], sp: s.sp[sub] }); } return out; }
 export function doSwap(s, id, sub) { const i = HEROES.indexOf(id), j = FRONT.indexOf(id); if (i < 0 || j < 0 || !bench(s).includes(sub) || jobBlock(s, 'swap')) return null; s.cmdLog.push(['w', id, sub]); newCmd(s); swapIn(s, id, sub);
   const free = s.swapRound !== s.round && s.onBonus !== id; s.swapRound = s.round; if (free) s.queue.unshift(sub);      // 每回合第一次換人不用掉行動：換上來的人接著行動（第二次起才用掉行動）
-  const r = { kind: 'swap', id, sub, free, mo: free ? s.mo : gain(s, MO.item) }; if (has(s, 'shift') && !s.shiftDone) { s.shiftDone = true; addFx(r, FX.ward(s, sub, 600, '輪班表')); addFx(r, FX.sp(s, sub, 35)); } r.hp = s.hp[sub]; r.sp = s.sp[sub]; return r; }
+  const r = { kind: 'swap', id, sub, free, mo: free ? s.mo : gain(s, MO.item) }; if (s.spot) { s.spot = false; r.spotOff = true; } if (has(s, 'shift') && !s.shiftDone) { s.shiftDone = true; addFx(r, FX.ward(s, sub, 600, '輪班表')); addFx(r, FX.sp(s, sub, 35)); } r.hp = s.hp[sub]; r.sp = s.sp[sub]; return r; }
 function swapIn(s, id, sub) { const i = HEROES.indexOf(id), j = FRONT.indexOf(id), run = s.run; if (s.super[id] > 0) s.super[id] = 0;
   run.hp[id] = Math.max(0, s.hp[id]); run.sp[id] = s.sp[id]; HEROES[i] = sub; FRONT[j] = sub; s.hp[sub] = run.hp[sub]; s.sp[sub] = run.sp[sub];
   { const a = run.roster.indexOf(id), b = run.roster.indexOf(sub); [run.roster[a], run.roster[b]] = [run.roster[b], run.roster[a]]; }
@@ -1188,11 +1420,11 @@ export function doSkill(s, id, key, target) { s.cmdLog.push(['s', id, key, targe
   else if (key === 'mix') { const v = Math.min(Math.round(kv(1100) * jobHeal(s)), STAT[target].hp - s.hp[target]); s.hp[target] += v; s.defend[target] = true; r.heals = [{ dst: target, v, hp: s.hp[target] }]; r.shielded = target; }
   else if (sk.fx) runFx(s, id, sk, target, r, push, all);
   if (has(s, 'notes') && !s.notesSk && target === 'boss' && s.mark.boss > 0 && r.hits.some(h => h && !h.guard && h.dst === 'boss')) { s.notesSk = true; if (!s.xChip) { s.xChip = true; chipBoss(s, 1, r); r.notesChip = true; } }
-  if (fire1) r.fireFree = true; if (sealK > 1) r.sealUsed = true; if (r.burn) burnHook(s, id, r);
+  if (fire1) r.fireFree = true; if (sealK > 1) r.sealUsed = true; if (r.burn) burnHook(s, id, r); ctrlHook(s, [r.delayed, ...(r.stunned || [])], r);
   s.inSkill = false; s.plusK = 1; s.curType = null; if (K > 1) r.plus = true; if (fee) r.fee = fee; gain(s, MO.skill); after(s, id, r); r.sp = s.sp[id]; return r;
 }
 export function doUlt(s, id) { s.cmdLog.push(['u', id]);
-  newCmd(s); s.curType = ULT_TYPE[id] || null; s.inUlt = true; s.sp[id] -= STAT[id].cost; gain(s, -ultCost(s)); s.tally.ult++; s.smoke[id] = null; const r = { kind: 'ult', id, sp: s.sp[id], mo: s.mo, hits: [] }, push = h => { if (h) r.hits.push(h); return h; }, all = () => [...MINIONS, 'boss'].filter(f => alive(s, f));
+  newCmd(s); s.curType = ULT_TYPE[id] || null; s.inUlt = true; s.sp[id] -= STAT[id].cost; const mg = mergeOn(s); gain(s, -ultCost(s)); if (mg) s.mergeDone = true; s.ultHot = 2; s.tally.ult++; s.smoke[id] = null; const r = { kind: 'ult', id, sp: s.sp[id], mo: s.mo, hits: [], ...(mg ? { merge: true } : {}) }, push = h => { if (h) r.hits.push(h); return h; }, all = () => [...MINIONS, 'boss'].filter(f => alive(s, f));
   const prime = () => alive(s, 'boss') && !guarded(s) ? 'boss' : MINIONS.filter(m => alive(s, m)).sort((a, b) => s.hp[b] - s.hp[a])[0] || (alive(s, 'boss') ? 'boss' : null);      // 單體奧義自動挑的對象：打得到頭目就打頭目
   if (id === 'kui') {      // 吐槽一閃：每隻小兵兩刀；最後一刀劈頭目
     for (const m of MINIONS) if (alive(s, m)) { push({ ...hitFoe(s, id, m, 1900, { noCrit: true }), stage: m }); if (alive(s, m)) push({ ...hitFoe(s, id, m, 2100, { noCrit: true }), stage: m }); }
@@ -1223,6 +1455,7 @@ export function doUlt(s, id) { s.cmdLog.push(['u', id]);
   } else if (id === 'xu') { r.heals = FRONT.filter(h => alive(s, h)).map(h => { const v = Math.min(Math.round(STAT[h].hp * .4 * jobHeal(s)), STAT[h].hp - s.hp[h]); s.hp[h] += v; return { dst: h, v, hp: s.hp[h] }; });
     r.spGains = FRONT.filter(h => alive(s, h)).map(h => { const v = Math.min(60, STAT[h].sp - s.sp[h]); s.sp[h] += v; return { dst: h, v, sp: s.sp[h] }; }); s.items.tea++; r.tea = true; }
   if (s.run.job === 'host' && !s.hostUlt) { s.hostUlt = true; for (const h of FRONT) if (alive(s, h)) addFx(r, FX.sp(s, h, 20, h === id ? '會議主持' : undefined)); }
+  if (r.delayedAll) ctrlHook(s, foes(s), r);
   s.curType = null; s.inUlt = false; after(s, id, r); r.sp = s.sp[id]; return r;
 }
 // 照效果清單跑一個新招式
@@ -1239,10 +1472,10 @@ function runFx(s, id, sk, target, r, push, all, team = [id]) { const atk = STAT[
     else if (op === 'reviveOrHeal') { const dead = fallen(s)[0], h = dead || lowHp(s), v = Math.round(STAT[h].hp * a); if (dead) { (r.heals || (r.heals = [])).push(raise(s, h, v)); } else { const x = FX.heal(s, h, v); if (x) (r.heals || (r.heals = [])).push({ dst: h, v: x.v, hp: x.hp }); } }
     else if (op === 'mo') addFx(r, FX.mo(s, a));
     else if (op === 'burn') { for (const f of hitList) s.burn[f] = Math.max(s.burn[f] || 0, has(s, 'ember') ? a + 1 : a); if (hitList.length) { r.burns = hitList.slice(); burnHook(s, id, r); } }
-    else if (op === 'poison') { for (const f of hitList) { s.poison[f] = { v: Math.round(atk * b * s.run.atk), n: a }; addFx(r, FX.tag(f, '中毒')); } }
+    else if (op === 'poison') { for (const f of hitList) { poisonOn(s, f, atk * b * s.run.atk, a); addFx(r, FX.tag(f, '中毒')); } }
     else if (op === 'mark') { for (const f of hitList) s.mark[f] = 3; if (hitList.length) r.marked = hitList.slice(); }
     else if (op === 'down') { for (const f of hitList) weaken(s, f, 1, a); if (hitList.length) r.down = hitList.slice(); }
-    else if (op === 'stun') { for (const f of hitList) if (f !== 'boss') { s.stun[f] = true; addFx(r, FX.tag(f, '暈眩')); } }
+    else if (op === 'stun') { for (const f of hitList) if (f !== 'boss') { s.stun[f] = true; (r.stunned || (r.stunned = [])).push(f); addFx(r, FX.tag(f, '暈眩')); } }
     else if (op === 'delay') { for (const f of hitList) if (s.queue.includes(f)) { const moved = s.queue.filter(q => q === f); s.queue = s.queue.filter(q => q !== f).concat(moved); r.delayed = f; } }
     else if (op === 'ward') for (const h of who(a)) addFx(r, FX.ward(s, h, Math.round(b * s.plusK)));
     else if (op === 'heal') for (const h of who(a)) { const x = FX.heal(s, h, Math.round(b * s.plusK)); if (x) (r.heals || (r.heals = [])).push({ dst: h, v: x.v, hp: x.hp }); }
@@ -1258,9 +1491,11 @@ function runFx(s, id, sk, target, r, push, all, team = [id]) { const atk = STAT[
 export const unitesOf = id => UNITES.filter(U => U.who.includes(id) && U.who.every(h => HEROES.includes(h)));
 export const uniteOk = (s, id, U) => U.who.includes(id) && s.onBonus !== id && U.who.every((h, i) => HEROES.includes(h) && alive(s, h) && s.sp[h] >= uniteCost(s.run, U, i) && (h === id || s.queue.includes(h)));
 export function doUnite(s, id, key, target) { s.cmdLog.push(['n', id, key, target ?? null]); const U = UNITES.find(x => x.key === key); newCmd(s); s.inSkill = true; s.curType = U.type || null; s.layerHit = false;
-  U.who.forEach((h, i) => { s.sp[h] -= uniteCost(s.run, U, i); s.smoke[h] = null; if (h !== id) { const q = s.queue.indexOf(h); if (q >= 0) s.queue.splice(q, 1); } });
+  const cc = has(s, 'cc') && !s.ccDone; if (cc) s.ccDone = true;      // 副本抄送：每回合第一次合體技，搭檔留在行動順序裡
+  U.who.forEach((h, i) => { s.sp[h] -= uniteCost(s.run, U, i); s.smoke[h] = null; if (h !== id && !cc) { const q = s.queue.indexOf(h); if (q >= 0) s.queue.splice(q, 1); } });
   const r = { kind: 'unite', id, key, name: U.name, who: U.who.slice(), target, hits: [] }, push = h => { if (h) r.hits.push(h); return h; }, all = () => [...MINIONS, 'boss'].filter(f => alive(s, f));
-  runFx(s, id, U, target, r, push, all, U.who); s.inSkill = false; s.curType = null; gain(s, MO.skill * 2); after(s, id, r); r.sps = U.who.map(h => ({ dst: h, sp: s.sp[h] })); r.sp = s.sp[id]; return r; }
+  runFx(s, id, U, target, r, push, all, U.who); ctrlHook(s, [r.delayed, ...(r.stunned || [])], r); if (cc) { r.cc = U.who.filter(h => h !== id && s.queue.includes(h)); for (const h of r.cc) addFx(r, FX.tag(h, '副本抄送　還能再動')); }
+  s.inSkill = false; s.curType = null; gain(s, MO.skill * 2); after(s, id, r); r.sps = U.who.map(h => ({ dst: h, sp: s.sp[h] })); r.sp = s.sp[id]; return r; }
 
 // ---------- 召喚物 ----------
 export const isPet = id => PETS.includes(id), petsOut = s => PETS.filter(q => s.pets[q] && alive(s, q)), petGuard = s => s.pets.zong && s.pets.zong.guard && alive(s, 'zong') ? 'zong' : null;
@@ -1275,9 +1510,9 @@ export function petTurn(s, id) { const P = s.pets[id], r = { kind: 'pet', id, hi
 
 // ---------- 敵人行動 ----------
 export function enemyTurn(s, id) { newCmd(s);
-  const targets = FRONT.filter(h => alive(s, h)), pick = () => { const t = s.plan[id]; s.plan[id] = null; return t && alive(s, t) ? t : targets[Math.floor(s.rand() * targets.length)]; }, weak = s.atkDown[id] > 0, cheer = id === 'boss' && !!s.fup.boss, k = (weak ? 1 - (s.downK[id] || .3) : 1) * rage(s) * (cheer ? 1.3 : 1) * (id === 'boss' ? creditK(s) * hoursK(s) : 1); if (weak && !(id === 'boss' && s.broken)) { s.atkDown[id]--; if (!s.atkDown[id]) s.downK[id] = 0; }
+  const targets = FRONT.filter(h => alive(s, h)), pick = () => { const t = s.plan[id]; s.plan[id] = null; return t && alive(s, t) ? t : targets[Math.floor(s.rand() * targets.length)]; }, weak = s.atkDown[id] > 0, cheer = id === 'boss' && !!s.fup.boss, k = (weak ? 1 - (s.downK[id] || .3) : 1) * rage(s) * rallyK(s) * (cheer ? 1.3 : 1) * (id === 'boss' ? creditK(s) * hoursK(s) * toastK(s) : 1); if (weak && !(id === 'boss' && s.broken)) { s.atkDown[id]--; if (!s.atkDown[id]) s.downK[id] = 0; }
   if (id !== 'boss' && s.stun[id]) { s.stun[id] = false; return { kind: 'foeStun', id }; }
-  const r = foeAct(s, id, targets, pick, weak, k); if (cheer && r.hits && r.hits.length) { s.fup.boss = false; r.cheered = true; }      // 輔助小兵的打氣：頭目下一次有打到人的行動 ＋30%，用掉就沒了
+  const r = foeAct(s, id, targets, pick, weak, k); if (cheer && r.hits && r.hits.length) { s.fup.boss = false; r.cheered = true; } if (id === 'boss' && s.toast && (r.hits && r.hits.length || r.kind === 'stunned')) { if (r.kind !== 'stunned') r.toasted = s.toast; s.toast = 0; }      // 輔助小兵的打氣：頭目下一次有打到人的行動 ＋30%，用掉就沒了
   if (s.pre) { r.pre = s.pre; s.pre = null; } if (s.ignored) { r.ignored = true; r.shieldBack = s.shield; s.ignored = false; } if (!s.over) planFoe(s, id); return r;
 }
 // 敵人打完之後的附帶效果：扣 SP（drain）、二手煙（smoke）。鸚鵡附議時拿被附議那隻小兵的種類來套
@@ -1309,20 +1544,20 @@ function foeAct(s, id, targets, pick, weak, k) {
   if (s.L.tiers && s.tier === 3) { const v = Math.min(Math.round(STAT.boss.hp * .015), STAT.boss.hp - s.hp.boss); if (v > 0) { s.hp.boss += v; pre = s.pre = { regen: v, hp: s.hp.boss, name: '水塔補水' }; } }      // 頂樓水塔還在：每次行動先回血
   const done = r => { if (pre) r.pre = pre; return r; };
   if (s.L.tally) { if (s.count <= 0) { s.count = s.L.tally; const r = { kind: 'bossUlt', id, weak, pow: 1, opened: 0, tallyUlt: s.count, hits: hitHeroes(s, id, targets.map(h => [h, BOSS_ULT[h] * k])), blocked: (s.aegis && alive(s, 'kevin')) || (s.bulwark && alive(s, 'qiang')) }; if (!s.over && MINIONS.length && !MINIONS.some(m => alive(s, m))) { for (const m of MINIONS) callIn(s, m); s.summons++; r.summon = true; } return done(r); } s.count--; }      // 不夜城：倒數到 0 直接放大招，沒有蓄力；不然這次行動讓倒數少一
-  if (s.charging) { s.charging = false;
+  if (s.charging) { s.charging = false; s.spot = false;
     if (s.L.proj) { const p = s.proj; s.proj = null; if (!p || !alive(s, p)) return { kind: 'ultMiss', id, of: p }; }      // 猴子：臨時專案倒了，大招放不出來
     if (s.L.wok === 'pass' && s.wok === 'boss') { s.wok = null; const r = { kind: 'ultMiss', id, wokBack: true }; if (!s.over && MINIONS.length && !MINIONS.some(m => alive(s, m))) { for (const m of MINIONS) callIn(s, m); s.summons++; r.summon = true; } return r; }      // 甩鍋課長：鍋被甩回來，大招落空
     if (s.L.wok) { const w = s.wok && alive(s, s.wok) && FRONT.includes(s.wok) ? s.wok : targets[Math.floor(s.rand() * targets.length)]; s.wok = null;
       if (s.L.wok !== 'pass' && s.defend[w]) { const v = Math.min(s.hp.boss, Math.round(BOSS_ULT[w] * 3)); s.hp.boss -= v; s.shield = 0; s.broken = true; s.tally.brk++; check(s); return { kind: 'wokBack', id, dst: w, v, hp: s.hp.boss, shield: 0, kill: s.hp.boss <= 0 }; }      // 背鍋的人在防禦：鍋彈回去
       const r = { kind: 'bossUlt', id, weak, single: w, hits: hitHeroes(s, id, [[w, BOSS_ULT[w] * k * (s.L.wok === 'pass' ? 2 : 1.7)]]), blocked: false }; if (!s.over && MINIONS.length && !MINIONS.some(m => alive(s, m))) { for (const m of MINIONS) callIn(s, m); s.summons++; r.summon = true; } return r; }
     const lockK = s.locks ? 1 - .25 * (s.lockN - s.locks.length) : 1, opened = s.locks ? s.lockN - s.locks.length : 0; s.locks = null;
-    const pow = (s.L.layers ? roofPow(s) : s.L.brag ? .5 + s.bragLow / s.L.shield : 1) * lockK, r = { kind: 'bossUlt', id, weak, pow, opened, hits: hitHeroes(s, id, targets.map(h => [h, BOSS_ULT[h] * k * pow * (1 + .5 * ticketsOf(s, h))])), blocked: (s.aegis && alive(s, 'kevin')) || (s.bulwark && alive(s, 'qiang')) };
+    const bonusHit = !!s.L.bonus && s.mo >= BONUS_MO, pow = (s.L.layers ? roofPow(s) : s.L.brag ? .5 + s.bragLow / s.L.shield : 1) * lockK * (bonusHit ? BONUS_K : 1), r = { kind: 'bossUlt', id, weak, pow, opened, ...(s.L.bonus ? { bonusHit } : {}), hits: hitHeroes(s, id, targets.map(h => [h, BOSS_ULT[h] * k * pow * (1 + .5 * ticketsOf(s, h))])), blocked: (s.aegis && alive(s, 'kevin')) || (s.bulwark && alive(s, 'qiang')) };
     if (s.L.save && s.saveHp != null) { const v = Math.max(0, s.saveHp - s.hp.boss); if (alive(s, 'boss')) { s.hp.boss = Math.max(s.hp.boss, s.saveHp); r.load = v; r.loadHp = s.hp.boss; } s.saveHp = null; }      // 檔案室主任：讀檔，血回到存檔的時候
     if (s.L.ticket) { const tk = {}; for (const h of targets) if (ticketsOf(s, h)) tk[h] = s.ticket[h]; if (Object.keys(tk).length) r.tickets = tk; s.ticket = {}; } if (s.L.credit) { r.creditOff = s.credit; s.credit = 0; }      // 客訴單爆完就清掉；豬腦的搶功放完大招歸零
     if (s.L.moDrain && !r.blocked) { r.moLoss = Math.min(s.L.moDrain, s.mo); gain(s, -r.moLoss); r.mo = s.mo; }      // 考績魔導士：大招沒被完全擋下來就扣氣勢
     if (!s.over && !s.L.proj && MINIONS.length && !MINIONS.some(m => alive(s, m))) { for (const m of MINIONS) callIn(s, m); s.summons++; r.summon = true; } return r; }
   if (s.L.layers && s.layers < 3) s.layers++;      // 鐵皮：每行動一次加蓋一層
-  if (!s.L.tally && s.bossTurns % STAT.boss.cycle === STAT.boss.cycle - 1) { s.charging = true; s.bragLow = s.shield; const r = { kind: 'charge', id }; if (has(s, 'countdown')) { r.moGain = 15; r.mo = gain(s, 15); }
+  if (!s.L.tally && s.bossTurns % STAT.boss.cycle === STAT.boss.cycle - 1) { s.charging = true; s.bragLow = s.shield; const r = { kind: 'charge', id }; if (has(s, 'countdown')) { r.moGain = 15; r.mo = gain(s, 15); } if (s.L.spot) s.spot = r.spot = true; if (s.L.bonus) { r.bonusMo = s.L.bonus; r.mo = gain(s, s.L.bonus); }
     if (s.L.save) { s.saveHp = s.hp.boss; r.save = Math.round(s.hp.boss / STAT.boss.hp * 100); }      // 檔案室主任：存檔
     if (s.L.wok) s.wok = r.wok = targets[Math.floor(s.rand() * targets.length)]; if (s.L.fee) s.sign = r.sign = 3; if (s.L.layers) r.layers = s.layers;
     if (s.L.locks) { const pool = [...new Set(targets.flatMap(h => typesOf(s, h)))], pick = []; for (let i = 0; i < 3 && pool.length; i++) pick.push((pool.length > 3 - i ? pool.splice(Math.floor(s.rand() * pool.length), 1) : [pool[Math.floor(s.rand() * pool.length)]])[0]); s.locks = pick; s.lockN = pick.length; r.locks = pick.slice(); }      // 屬性鎖只抽現在場上的人打得出來的屬性

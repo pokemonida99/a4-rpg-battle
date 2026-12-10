@@ -33,6 +33,8 @@ const POLICY = {
     { const dn = fallen(s), rk = REVIVE_SKILLS[id]; if (dn.length && rk && can(s, id, rk)) return doSkill(s, id, rk, dn[0]); if (dn.length && s.items.bento) return doItem(s, id, 'bento', dn[0]); }      // 有人倒下（場上或候補）：會復活的人先救，不然用便當
     if (me < .4 && id !== 'vivi' && s.swapRound !== s.round && bench(s).some(h => s.run.hp[h] / STAT[h].hp > .7)) return doSwap(s, id, bench(s).sort((a, b) => s.run.hp[b] / STAT[b].hp - s.run.hp[a] / STAT[a].hp)[0]);      // 這回合還沒換過人（不用掉行動）：血剩四成以下就換滿血的候補上來
     if (me < .22 && id !== 'vivi' && bench(s).length && !(s.items.tea && FRONT.length > 1)) return doSwap(s, id, bench(s).sort((a, b) => s.run.hp[b] / STAT[b].hp - s.run.hp[a] / STAT[a].hp)[0]);      // 快倒了又沒得補：換候補上來
+    if (s.spot && boss) { if (bench(s).length && s.swapRound !== s.round && id !== 'vivi') return doSwap(s, id, bench(s).sort((a, b) => s.run.hp[b] / STAT[b].hp - s.run.hp[a] / STAT[a].hp)[0]); const k = Object.keys(R0.ITEMS).find(k => s.items[k] > 0 && R0.itemTargets(s, k, id).length); if (k) { const tg = R0.itemTargets(s, k, id); return doItem(s, id, k, tg.includes(lowest(s)) ? lowest(s) : tg[0]); } if (nMin) return doAttack(s, id, smartMinion(s)); return doDefend(s, id); }      /* 才藝副總：換人或用道具搶走追光燈；都沒有就打小兵或防禦 */
+    if (s.charging && s.L && s.L.bonus && s.mo >= R0.BONUS_MO && canUlt0(s, id)) return doUlt(s, id);      /* 加碼董事長：大招前把氣勢花掉 */
     if (s.charging && s.wok) { if (s.wok === id) return s.L.wok === 'pass' ? doAttack(s, id, 'boss') : doDefend(s, id); }      // 背鍋的人：甩鍋課長（v0.48）用普攻把鍋甩回去；剪黏課長防禦彈回去。其他人照打（大招只打背鍋的）
     else if (s.charging && s.L && s.L.ticket && (s.ticket[id] || 0) > 0) return doDefend(s, id);
     if (s.L && s.L.tally && boss) { if (s.count <= 0 && !covered && me < .7) return doDefend(s, id); if (s.count <= 3 && !['mi', 'xu', 'vivi'].includes(id) && !hurt.length) return doAttack(s, id, t); }      // 不夜城：倒數快到了就改用普通攻擊，不要再催；倒數到了血少的人先防禦      // 奧客總經理：大招前把身上的客訴單撕掉
@@ -75,6 +77,7 @@ const POLICY = {
       if (nMin >= 2) { const k = ['highlighter', 'toner'].find(has); if (k) return doItem(s, id, k, null); }
       if ((s.sp[id] < 20 || wkIt) && (wkIt || atkIt[0]) && !(t === 'boss' && guarded(s))) return doItem(s, id, wkIt || atkIt[0], t); }
     if (s.sp[id] < STAT[id].cost && s.items.coffee && s.mo >= 38) return doItem(s, id, 'coffee', id);
+    if (t === 'boss' && s.L && s.L.toast && !s.broken && (s.toast || 0) < R0.TOAST_MAX) return nMin ? doAttack(s, id, smartMinion(s)) : doDefend(s, id);      /* 續杯協理：普攻留給小兵 */
     return doAttack(s, id, t);
   },
   // 一般玩家：奧義亮了就放，有人快倒才補血，看到蓄力坦會擋；偶爾用招式
